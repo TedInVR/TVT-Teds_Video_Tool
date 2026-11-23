@@ -67,7 +67,7 @@ $script:sources = @()
 $buttons = @()
 $groups = @(
     @{ Title = 'Edit and Assemble'; X = 18; Y = 127; Tools = @('Trim Clip','Split Movie','Join Parts','Link Videos','Import Disc Backup') },
-    @{ Title = 'Picture and Format'; X = 322; Y = 127; Tools = @('Upscale Video','Convert Video','Change Aspect or Stereo Layout','Change Speed') },
+    @{ Title = 'Picture and Format'; X = 322; Y = 127; Tools = @('Upscale / Downscale Video','Convert Video','Change Aspect or Stereo Layout','Change Speed') },
     @{ Title = 'Audio and Subtitles'; X = 18; Y = 345; Tools = @('Extract or Remove Audio','Add Subtitles') },
     @{ Title = 'Inspect and Download'; X = 322; Y = 345; Tools = @('MediaInfo','Download Online') }
 )
@@ -296,7 +296,7 @@ function Start-Engine([string[]]$arguments, [string]$reportName, [string]$trimSo
     $script:resultPath = $null
     $reveal.Visible = $false
     $messages = @{
-        split='Splitting movie'; join='Joining parts'; link='Linking videos'; upscale='Upscaling video'
+        split='Splitting movie'; join='Joining parts'; link='Linking videos'; upscale='Resizing video'
         convert='Converting video'; download='Downloading media'; audio='Processing audio'
         subtitles='Preparing subtitles'; layout='Changing video layout'; info='Reading media information'
         duration='Opening editor'; trim='Exporting selected clip'; speed='Changing video speed'
@@ -1039,7 +1039,7 @@ function Choose-Operation($operation) {
             return
         }
         $multiple = $operation -in @('Join Parts','Link Videos')
-        $supportsBatch = $operation -in @('Upscale Video','Convert Video','Extract or Remove Audio')
+        $supportsBatch = $operation -in @('Upscale / Downscale Video','Convert Video','Extract or Remove Audio')
         if ($supportsBatch) {
             $files = if ($script:sources.Count) { @($script:sources) } else { @(Pick-Files $true) }
             $files = @($files | Where-Object { $_ })
@@ -1072,8 +1072,8 @@ function Choose-Operation($operation) {
                 $destination = Pick-Output $ordered[0] 'mp4' 'Linked'
                 if ($destination) { Start-Engine (@('link',$destination) + $ordered) }
             }
-            'Upscale Video' {
-                $choice = Pick-Index 'Upscale Video' @('1080p','4K')
+            'Upscale / Downscale Video' {
+                $choice = Pick-Index 'Resize: 1080p height (2D / SBS 3D); 4K fits 3840 x 2160' @('1080p','4K')
                 if ($choice -lt 0) { return }
                 $label = @('1080p','4K')[$choice]
                 $height = @('1080','2160')[$choice]

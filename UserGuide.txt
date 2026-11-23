@@ -1,4 +1,17 @@
-Ted's Video Tool (TVT) 0.8.33
+Ted's Video Tool (TVT) 0.8.34
+
+Upscale / Downscale Video (0.8.34)
+The single 1080p choice now sets output height to 1080 pixels, preserving
+picture proportions and using square pixels. It works for ordinary 2D and
+side-by-side 3D, including single files and batches. A 7680 x 2160 full-SBS
+movie becomes 3840 x 1080, retaining 1920 x 1080 per eye. Full SBS already
+at 3840 x 1080 keeps that size. A 3840 x 2160 2D movie becomes 1920 x 1080.
+Wide 2D movies retain their aspect ratio at 1080 pixels high, so width may
+exceed 1920. Half-SBS keeps its existing squeezed layout. This option does
+not convert between stereo layouts or detect over-under video. For over-under
+sources use Change Aspect or Stereo Layout to convert to SBS first.
+4K retains its existing fit-within-3840-x-2160 behavior.
+The Mac and Windows interfaces use the same resizing engine and options.
 
 0.8.30 fixes the Mac update build failure caused by the clip-order
 buttons sharing action names with AppKit commands. Windows retains
@@ -108,7 +121,7 @@ After an export, click Show Result to reveal the file in Finder or
 File Explorer. The banner indicates activity without estimating progress.
 
 Batch processing
-Drop or browse for multiple videos, then choose Upscale Video, Convert
+Drop or browse for multiple videos, then choose Upscale / Downscale Video, Convert
 Video, or Extract or Remove Audio. Pick the settings once and select a
 destination folder. TVT works through the files one at a time, shows
 the current file, its number in the batch, and its estimated encoding
@@ -222,8 +235,9 @@ Batch conversion uses the same chosen input layout for all videos.
 Mac follows the Replace Videos and Move Originals to Trash setting.
 Windows saves a separate copy. These options are available on both.
 
-Upscale Video
-Choose 1080p (up to 1920×1080) or 4K (up to 3840×2160). TVT uses Lanczos
+Upscale / Downscale Video
+Choose 1080p (1080 pixels high, width follows picture proportions) or
+4K (up to 3840×2160). Full-SBS 1080p can be 3840×1080. TVT uses Lanczos
 scaling and preserves the picture proportions. For example, 4:3 video
 becomes 1440×1080 at 1080p. Exports use H.264 MP4 and retain audio tracks
 as AAC. Link and Upscale omit subtitles.
@@ -276,7 +290,7 @@ permission to save. For sites that require Deno, follow the GitHub README.
 Choose the save location for every download.
 
 Replacing videos on Mac
-By default, Upscale Video, Convert Video (regular video files), Change
+By default, Upscale / Downscale Video, Convert Video (regular video files), Change
 Aspect or Stereo Layout, embedded subtitles, and keeping or removing
 audio replace the source video. TVT finishes the new file before moving
 the original to Trash. The replacement stays beside the original, with

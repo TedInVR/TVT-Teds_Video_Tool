@@ -764,7 +764,7 @@ final class TVT: NSObject, NSApplicationDelegate {
             ("Import Disc Backup", #selector(importDiscBackup))
         ])
         let picture = toolGroup("Picture and Format", [
-            ("Upscale Video", #selector(upscale)), ("Convert Video", #selector(convertVideo)),
+            ("Upscale / Downscale Video", #selector(upscale)), ("Convert Video", #selector(convertVideo)),
             ("Change Aspect or Stereo Layout", #selector(changeLayout)), ("Change Speed", #selector(changeSpeed)),
             ("AI Restore", #selector(restoreClip))
         ])
@@ -1290,7 +1290,7 @@ final class TVT: NSObject, NSApplicationDelegate {
     func export(_ arguments: [String], replacement: VideoReplacement? = nil) {
         guard !processing, !queued else { return }
         let messages = ["split": "Splitting movie", "join": "Joining parts", "link": "Linking videos",
-                        "upscale": "Upscaling video", "convert": "Converting video", "download": "Downloading media",
+                        "upscale": "Resizing video", "convert": "Converting video", "download": "Downloading media",
                         "audio": "Processing audio", "subtitles": "Preparing subtitles", "layout": "Changing video layout",
                         "trim": "Exporting selected clip", "speed": "Changing video speed"]
         let operation = arguments[0]
@@ -1657,7 +1657,7 @@ final class TVT: NSObject, NSApplicationDelegate {
 
     @objc func upscale() {
         guard let videos = batchSources() else { return }
-        let choice = alert("Upscale Video", "Fit the picture within the selected size while keeping its proportions.", ["1080p", "4K", "Cancel"])
+        let choice = alert("Upscale / Downscale Video", "1080p sets the height to 1080 pixels and preserves proportions for 2D and side-by-side 3D. Full SBS can be 3840 pixels wide. For over-under 3D, use Change Aspect or Stereo Layout first. 4K fits within 3840 × 2160.", ["1080p", "4K", "Cancel"])
         guard choice == 0 || choice == 1 else { return }
         let target = choice == 0 ? "1080" : "2160"
         if videos.count > 1 { batchExport("upscale", setting: target, videos: videos); return }

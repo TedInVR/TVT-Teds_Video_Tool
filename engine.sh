@@ -446,13 +446,16 @@ elif [[ "$mode" == upscale ]]; then
     source_file=$2
     destination=$3
     case "$target" in
-        1080) width=1920; height=1080 ;;
-        2160) width=3840; height=2160 ;;
+        1080)
+            # Use height, not a 1920-wide bounding box, for 2D and SBS video.
+            resize_filter="scale=w='max(2,trunc(1080*dar/2)*2)':h=1080:flags=lanczos,setsar=1"
+            ;;
+        2160) resize_filter=$(fit_filter 3840 2160) ;;
         *) echo 'Choose 1080p or 4K.' >&2; exit 1 ;;
     esac
     stage_output "$destination"
     run_ffmpeg -n -i "$source_file" -map 0:V:0 -map '0:a?' \
-        -vf "$(fit_filter "$width" "$height")" \
+        -vf "$resize_filter" \
         "${video_encoding[@]}" "${audio_encoding[@]}" -movflags +faststart "$output_stage/result.mp4"
     publish "$output_stage/result.mp4" "$destination"
 elif [[ "$mode" == link ]]; then
