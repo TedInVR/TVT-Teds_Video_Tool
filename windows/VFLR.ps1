@@ -271,7 +271,7 @@ function New-EngineProcess([string[]]$arguments) {
     $info.StandardOutputEncoding = [Text.Encoding]::UTF8
     $info.StandardErrorEncoding = [Text.Encoding]::UTF8
     $progress = $null
-    if ($arguments[0] -in @('batch-item','upscale','convert','audio','layout','trim','speed')) {
+    if ($arguments[0] -in @('batch-item','upscale','convert','audio','layout','trim','speed','repair-sbs')) {
         $progress = Join-Path ([IO.Path]::GetTempPath()) ('TVT-' + [guid]::NewGuid())
         $info.EnvironmentVariables['TVT_PROGRESS_FILE'] = $progress.Replace('\','/')
     }
@@ -299,7 +299,7 @@ function Start-Engine([string[]]$arguments, [string]$reportName, [string]$trimSo
         split='Splitting movie'; join='Joining parts'; link='Linking videos'; upscale='Resizing video'
         convert='Converting video'; download='Downloading media'; audio='Processing audio'
         subtitles='Preparing subtitles'; layout='Changing video layout'; info='Reading media information'
-        duration='Opening editor'; trim='Exporting selected clip'; speed='Changing video speed'
+        duration='Opening editor'; trim='Exporting selected clip'; speed='Changing video speed'; 'repair-sbs'='Repairing Half-SBS display'
         'disc-scan'='Scanning disc backup'; 'disc-import'='Importing disc title'; 'batch-item'='Processing batch item'
         'audio-tracks'='Reading audio tracks'
     }
@@ -1153,9 +1153,15 @@ function Choose-Operation($operation) {
                 if ($destination) { Start-Engine (@('subtitles',$file,$destination,$layout,$depth) + $inputArgs) }
             }
             'Change Aspect or Stereo Layout' {
-                $choice = Pick-Index 'Change Aspect or Stereo Layout' @('2D aspect ratio (pad to fit)','3D stereo layout')
+                $choice = Pick-Index 'Change Aspect or Stereo Layout' @('2D aspect ratio (pad to fit)','3D stereo layout','Repair Half-SBS display (no re-encoding)')
                 if ($choice -lt 0) { return }
-                $from = 'flat'
+                if ($choice -eq 2) {
+                    if (-not (Confirm 'Repair Half-SBS display' 'Use only on an already converted Half-SBS video with left eye first. Corrects proportions without re-encoding. Full-SBS and Over/Under files need their own layout conversion.')) { return }
+                    $destination = Pick-Output $file 'mkv' 'Display Fixed'
+                    if ($destination) { Start-Engine @('repair-sbs','half',$file,$destination) }
+                    return
+                }
+                $from = 'flat' 
                 if ($choice -eq 0) {
                     $ratios = @('16:9','4:3','1:1','9:16')
                     $toIndex = Pick-Index 'Choose an aspect ratio' $ratios

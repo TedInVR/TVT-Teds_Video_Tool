@@ -1,4 +1,4 @@
-Ted's Video Tool (TVT) 0.8.34
+Ted's Video Tool (TVT) 0.8.35
 
 Upscale / Downscale Video (0.8.34)
 The single 1080p choice now sets output height to 1080 pixels, preserving
@@ -426,3 +426,18 @@ This workflow is for SDR on Apple Silicon. It uses a reduced-resolution
 AI pass and regular output encoding. Review AI details outside protected
 areas. The MambaOFR scratch-repair research implementation requires CUDA
 and is not included.
+
+Half-SBS display correction (0.8.35)
+Full-to-Half SBS now stores pixel aspect 2:1 along with the left/right stereo
+flag, so each squeezed eye has the proper display proportions in Matroska.
+Half-OU uses pixel aspect 1:2; full layouts use square pixels.
+For already converted Half-SBS files, use Change Aspect or Stereo Layout >
+Repair Half-SBS display (no re-encoding). Choose the converted Half-SBS file,
+not the original Full-SBS file. Supports H.264 and HEVC, left eye first.
+This copies the video, all audio/subtitle tracks, attachments and chapters into
+MKV while correcting container and codec aspect metadata. It preserves picture
+quality, resolution and audio. It reads and writes the whole file, so allow
+time and free disk space. It cannot fix misplaced pixels already in the image.
+On Mac it follows the usual filename-preserving replacement/Trash preference;
+Windows saves a separate MKV and retains the input. Both platforms use the
+same conversion and repair engine. Native Kodi/TV playback still needs checking.

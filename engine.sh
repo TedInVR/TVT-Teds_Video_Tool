@@ -95,7 +95,7 @@ progress_options=()
 if [[ -n "${TVT_PROGRESS_FILE:-}" ]]; then
     progress_source=''
     case "$mode" in
-        upscale|convert|audio|speed) progress_source=$2 ;;
+        upscale|convert|audio|speed|repair-sbs) progress_source=$2 ;;
         layout) progress_source=$3 ;;
     esac
     if [[ "$mode" == trim ]]; then
@@ -325,6 +325,28 @@ elif [[ "$mode" == subtitles ]]; then
     run_ffmpeg -n -i "$source_file" -i "$captions" -map 0 -map '-0:d?' -map 1:s:0 -c copy \
         -metadata:s:s:"$index" title='TVT Subtitles' -disposition:s:"$index" 0 "$output_stage/result.mkv"
     publish "$output_stage/result.mkv" "$destination"
+elif [[ "$mode" == repair-sbs ]]; then
+    [[ "$1" == half ]] || { echo 'Choose a Half Side-by-Side file.' >&2; exit 1; }
+    source_file=$2
+    destination=$3
+    codec=$(probe_video codec_name "$source_file")
+    case "$codec" in
+        h264) header=h264_metadata ;;
+        hevc) header=hevc_metadata ;;
+        *) echo 'This lossless display repair supports H.264 or HEVC Half-SBS videos only.' >&2; exit 1 ;;
+    esac
+    [[ "$destination" == *.mkv ]] || { echo 'Save the repair as MKV.' >&2; exit 1; }
+    width=$(probe_video width "$source_file")
+    height=$(probe_video height "$source_file")
+    [[ "$width" =~ ^[0-9]+$ && "$height" =~ ^[0-9]+$ ]] && ((width%2==0 && width>0 && height>0)) || exit 1
+    # FFmpeg divides the packed display width by two for Matroska StereoMode.
+    # SAR 2 restores each squeezed eye; patch the codec header to agree as well.
+    aspect="$((width*2)):$height"
+    stage_output "$destination"
+    run_ffmpeg -n -i "$source_file" -map 0:V:0 -map '0:a?' -map '0:s?' -map '0:t?' \
+        -map_metadata 0 -map_chapters 0 -c copy -bsf:v:0 "$header=sample_aspect_ratio=2/1" \
+        -aspect:v:0 "$aspect" -metadata:s:v:0 stereo_mode=left_right "$output_stage/result.mkv"
+    publish "$output_stage/result.mkv" "$destination"
 elif [[ "$mode" == layout ]]; then
     input=$1
     output=$2
@@ -355,8 +377,11 @@ elif [[ "$mode" == layout ]]; then
         esac
         if [[ "$output" == sbs2l ]]; then x="$x/2"; fi
         if [[ "$output" == ab2l ]]; then y="$y/2"; fi
+        pixel_aspect=1
+        if [[ "$output" == sbs2l ]]; then pixel_aspect=2; fi
+        if [[ "$output" == ab2l ]]; then pixel_aspect=1/2; fi
         size="scale=w='max(2,trunc(iw*$x/2)*2)':h='max(2,trunc(ih*$y/2)*2)',setsar=1"
-        filter="[0:V:0]split=2[l][r];[l]crop=$crop:0:0:exact=1,$size[left];[r]crop=$crop:$right:exact=1,$size[right];[left][right]$stack[packed]"
+        filter="[0:V:0]split=2[l][r];[l]crop=$crop:0:0:exact=1,$size[left];[r]crop=$crop:$right:exact=1,$size[right];[left][right]$stack,setsar=$pixel_aspect,sidedata=mode=delete:type=STEREO3D[packed]"
         video_filter=(-filter_complex_threads 1 -filter_complex "$filter" -map '[packed]')
         flags=(-metadata:s:v:0 "stereo_mode=$stereo")
     fi

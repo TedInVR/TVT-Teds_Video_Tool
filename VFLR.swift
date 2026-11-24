@@ -1292,10 +1292,10 @@ final class TVT: NSObject, NSApplicationDelegate {
         let messages = ["split": "Splitting movie", "join": "Joining parts", "link": "Linking videos",
                         "upscale": "Resizing video", "convert": "Converting video", "download": "Downloading media",
                         "audio": "Processing audio", "subtitles": "Preparing subtitles", "layout": "Changing video layout",
-                        "trim": "Exporting selected clip", "speed": "Changing video speed"]
+                        "trim": "Exporting selected clip", "speed": "Changing video speed", "repair-sbs": "Repairing Half-SBS display"]
         let operation = arguments[0]
         let activity = messages[operation] ?? "Processing"
-        let progressModes = ["upscale", "convert", "audio", "layout", "trim", "speed"]
+        let progressModes = ["upscale", "convert", "audio", "layout", "trim", "speed", "repair-sbs"]
         let label = progressModes.contains(operation)
             ? activity + " · " + URL(fileURLWithPath: arguments[operation == "layout" ? 3 : 2]).lastPathComponent
             : activity + "… Please wait."
@@ -1865,7 +1865,13 @@ final class TVT: NSObject, NSApplicationDelegate {
 
     @objc func changeLayout() {
         guard let source = sourceFiles("Choose a 2D or packed 3D video.", multiple: false)?.first,
-              let choice = chooseOption("Change Aspect or Stereo Layout", ["2D aspect ratio", "3D stereo layout"]) else { return }
+              let choice = chooseOption("Change Aspect or Stereo Layout", ["2D aspect ratio", "3D stereo layout", "Repair Half-SBS display (no re-encoding)"]) else { return }
+        if choice == 2 {
+            guard alert("Repair Half-SBS display", "Use this only on an already converted Half Side-by-Side video with left eye first. It corrects display proportions without re-encoding the picture or sound. Full-SBS and Over/Under files need their own layout conversion.", ["Repair", "Cancel"]) == 0 else { return }
+            exportVideo(["repair-sbs", "half", source.path], source: source,
+                        name: source.deletingPathExtension().lastPathComponent + " Display Fixed.mkv", fileExtension: "mkv")
+            return
+        }
         var input = "flat"
         var output: String
         if choice == 0 {
