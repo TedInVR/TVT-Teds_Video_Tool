@@ -1,13 +1,14 @@
-Ted's Video Tool (TVT) 0.8.35
+Ted's Video Tool (TVT) 0.8.36
 
-Upscale / Downscale Video (0.8.34)
-The single 1080p choice now sets output height to 1080 pixels, preserving
+Upscale / Downscale Video (0.8.36)
+Choose 480p, 720p, 1080p or 4K. The first three choices set output height
+to the selected number of pixels, preserving
 picture proportions and using square pixels. It works for ordinary 2D and
 side-by-side 3D, including single files and batches. A 7680 x 2160 full-SBS
 movie becomes 3840 x 1080, retaining 1920 x 1080 per eye. Full SBS already
 at 3840 x 1080 keeps that size. A 3840 x 2160 2D movie becomes 1920 x 1080.
 Wide 2D movies retain their aspect ratio at 1080 pixels high, so width may
-exceed 1920. Half-SBS keeps its existing squeezed layout. This option does
+exceed 1920. The tool uses the input display aspect ratio. This option does
 not convert between stereo layouts or detect over-under video. For over-under
 sources use Change Aspect or Stereo Layout to convert to SBS first.
 4K retains its existing fit-within-3840-x-2160 behavior.
@@ -427,17 +428,17 @@ AI pass and regular output encoding. Review AI details outside protected
 areas. The MambaOFR scratch-repair research implementation requires CUDA
 and is not included.
 
-Half-SBS display correction (0.8.35)
-Full-to-Half SBS now stores pixel aspect 2:1 along with the left/right stereo
-flag, so each squeezed eye has the proper display proportions in Matroska.
-Half-OU uses pixel aspect 1:2; full layouts use square pixels.
-For already converted Half-SBS files, use Change Aspect or Stereo Layout >
-Repair Half-SBS display (no re-encoding). Choose the converted Half-SBS file,
-not the original Full-SBS file. Supports H.264 and HEVC, left eye first.
-This copies the video, all audio/subtitle tracks, attachments and chapters into
-MKV while correcting container and codec aspect metadata. It preserves picture
-quality, resolution and audio. It reads and writes the whole file, so allow
-time and free disk space. It cannot fix misplaced pixels already in the image.
-On Mac it follows the usual filename-preserving replacement/Trash preference;
-Windows saves a separate MKV and retains the input. Both platforms use the
-same conversion and repair engine. Native Kodi/TV playback still needs checking.
+Resize choices (0.8.36)
+Upscale / Downscale Video offers 480p, 720p, 1080p and 4K on Mac and Windows,
+for single files and batches. 1080p remains the initially selected choice.
+480p, 720p and 1080p set the output height to the chosen number of pixels,
+keeping display proportions and rounding width to an even number. A 4:3 video
+becomes 640x480 or 960x720. Full SBS remains a combined two-eye frame, wider
+than a 2D image of the same height. Over/Under video needs layout conversion
+first. The existing 4K option fits within 3840x2160. Encoding and file replacement
+behavior are unchanged: Mac follows its filename/Trash preference; Windows
+saves a separate output. Batch filenames use the selected resolution label.
+
+The temporary Half-SBS repair option has been removed because the affected
+files have been repaired. The half-stereo conversion correction remains:
+Half-SBS carries pixel aspect 2:1 and Half-OU 1:2 for correct display proportions.

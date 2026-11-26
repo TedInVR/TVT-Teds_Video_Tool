@@ -271,7 +271,7 @@ function New-EngineProcess([string[]]$arguments) {
     $info.StandardOutputEncoding = [Text.Encoding]::UTF8
     $info.StandardErrorEncoding = [Text.Encoding]::UTF8
     $progress = $null
-    if ($arguments[0] -in @('batch-item','upscale','convert','audio','layout','trim','speed','repair-sbs')) {
+    if ($arguments[0] -in @('batch-item','upscale','convert','audio','layout','trim','speed')) {
         $progress = Join-Path ([IO.Path]::GetTempPath()) ('TVT-' + [guid]::NewGuid())
         $info.EnvironmentVariables['TVT_PROGRESS_FILE'] = $progress.Replace('\','/')
     }
@@ -299,7 +299,7 @@ function Start-Engine([string[]]$arguments, [string]$reportName, [string]$trimSo
         split='Splitting movie'; join='Joining parts'; link='Linking videos'; upscale='Resizing video'
         convert='Converting video'; download='Downloading media'; audio='Processing audio'
         subtitles='Preparing subtitles'; layout='Changing video layout'; info='Reading media information'
-        duration='Opening editor'; trim='Exporting selected clip'; speed='Changing video speed'; 'repair-sbs'='Repairing Half-SBS display'
+        duration='Opening editor'; trim='Exporting selected clip'; speed='Changing video speed'
         'disc-scan'='Scanning disc backup'; 'disc-import'='Importing disc title'; 'batch-item'='Processing batch item'
         'audio-tracks'='Reading audio tracks'
     }
@@ -1073,10 +1073,10 @@ function Choose-Operation($operation) {
                 if ($destination) { Start-Engine (@('link',$destination) + $ordered) }
             }
             'Upscale / Downscale Video' {
-                $choice = Pick-Index 'Resize: 1080p height (2D / SBS 3D); 4K fits 3840 x 2160' @('1080p','4K')
+                $choice = Pick-Index 'Resize: 480p / 720p / 1080p height; 4K fits 3840 x 2160' @('480p','720p','1080p','4K') 2
                 if ($choice -lt 0) { return }
-                $label = @('1080p','4K')[$choice]
-                $height = @('1080','2160')[$choice]
+                $label = @('480p','720p','1080p','4K')[$choice]
+                $height = @('480','720','1080','2160')[$choice]
                 if ($files.Count -gt 1) { Start-Batch 'upscale' $height $files; return }
                 $destination = Pick-Output $file 'mp4' $label
                 if ($destination) { Start-Engine @('upscale',$height,$file,$destination) }
@@ -1153,14 +1153,8 @@ function Choose-Operation($operation) {
                 if ($destination) { Start-Engine (@('subtitles',$file,$destination,$layout,$depth) + $inputArgs) }
             }
             'Change Aspect or Stereo Layout' {
-                $choice = Pick-Index 'Change Aspect or Stereo Layout' @('2D aspect ratio (pad to fit)','3D stereo layout','Repair Half-SBS display (no re-encoding)')
+                $choice = Pick-Index 'Change Aspect or Stereo Layout' @('2D aspect ratio (pad to fit)','3D stereo layout')
                 if ($choice -lt 0) { return }
-                if ($choice -eq 2) {
-                    if (-not (Confirm 'Repair Half-SBS display' 'Use only on an already converted Half-SBS video with left eye first. Corrects proportions without re-encoding. Full-SBS and Over/Under files need their own layout conversion.')) { return }
-                    $destination = Pick-Output $file 'mkv' 'Display Fixed'
-                    if ($destination) { Start-Engine @('repair-sbs','half',$file,$destination) }
-                    return
-                }
                 $from = 'flat' 
                 if ($choice -eq 0) {
                     $ratios = @('16:9','4:3','1:1','9:16')

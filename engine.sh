@@ -68,6 +68,8 @@ if [[ "$mode" == batch-item ]]; then
     source=$3
     directory=$4
     case "$operation:$setting" in
+        upscale:480) suffix=480p; extension=mp4 ;;
+        upscale:720) suffix=720p; extension=mp4 ;;
         upscale:1080) suffix=1080p; extension=mp4 ;;
         upscale:2160) suffix=4K; extension=mp4 ;;
         convert:mp4|convert:mkv|convert:mov|convert:webm|convert:avi|convert:ts)
@@ -95,7 +97,7 @@ progress_options=()
 if [[ -n "${TVT_PROGRESS_FILE:-}" ]]; then
     progress_source=''
     case "$mode" in
-        upscale|convert|audio|speed|repair-sbs) progress_source=$2 ;;
+        upscale|convert|audio|speed) progress_source=$2 ;;
         layout) progress_source=$3 ;;
     esac
     if [[ "$mode" == trim ]]; then
@@ -325,28 +327,6 @@ elif [[ "$mode" == subtitles ]]; then
     run_ffmpeg -n -i "$source_file" -i "$captions" -map 0 -map '-0:d?' -map 1:s:0 -c copy \
         -metadata:s:s:"$index" title='TVT Subtitles' -disposition:s:"$index" 0 "$output_stage/result.mkv"
     publish "$output_stage/result.mkv" "$destination"
-elif [[ "$mode" == repair-sbs ]]; then
-    [[ "$1" == half ]] || { echo 'Choose a Half Side-by-Side file.' >&2; exit 1; }
-    source_file=$2
-    destination=$3
-    codec=$(probe_video codec_name "$source_file")
-    case "$codec" in
-        h264) header=h264_metadata ;;
-        hevc) header=hevc_metadata ;;
-        *) echo 'This lossless display repair supports H.264 or HEVC Half-SBS videos only.' >&2; exit 1 ;;
-    esac
-    [[ "$destination" == *.mkv ]] || { echo 'Save the repair as MKV.' >&2; exit 1; }
-    width=$(probe_video width "$source_file")
-    height=$(probe_video height "$source_file")
-    [[ "$width" =~ ^[0-9]+$ && "$height" =~ ^[0-9]+$ ]] && ((width%2==0 && width>0 && height>0)) || exit 1
-    # FFmpeg divides the packed display width by two for Matroska StereoMode.
-    # SAR 2 restores each squeezed eye; patch the codec header to agree as well.
-    aspect="$((width*2)):$height"
-    stage_output "$destination"
-    run_ffmpeg -n -i "$source_file" -map 0:V:0 -map '0:a?' -map '0:s?' -map '0:t?' \
-        -map_metadata 0 -map_chapters 0 -c copy -bsf:v:0 "$header=sample_aspect_ratio=2/1" \
-        -aspect:v:0 "$aspect" -metadata:s:v:0 stereo_mode=left_right "$output_stage/result.mkv"
-    publish "$output_stage/result.mkv" "$destination"
 elif [[ "$mode" == layout ]]; then
     input=$1
     output=$2
@@ -471,12 +451,12 @@ elif [[ "$mode" == upscale ]]; then
     source_file=$2
     destination=$3
     case "$target" in
-        1080)
-            # Use height, not a 1920-wide bounding box, for 2D and SBS video.
-            resize_filter="scale=w='max(2,trunc(1080*dar/2)*2)':h=1080:flags=lanczos,setsar=1"
+        480|720|1080)
+            # Preserve display proportions and SBS width, rounding to even pixels.
+            resize_filter="scale=w='max(2,trunc($target*dar/2)*2)':h=$target:flags=lanczos,setsar=1"
             ;;
         2160) resize_filter=$(fit_filter 3840 2160) ;;
-        *) echo 'Choose 1080p or 4K.' >&2; exit 1 ;;
+        *) echo 'Choose 480p, 720p, 1080p or 4K.' >&2; exit 1 ;;
     esac
     stage_output "$destination"
     run_ffmpeg -n -i "$source_file" -map 0:V:0 -map '0:a?' \

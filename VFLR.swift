@@ -1292,10 +1292,10 @@ final class TVT: NSObject, NSApplicationDelegate {
         let messages = ["split": "Splitting movie", "join": "Joining parts", "link": "Linking videos",
                         "upscale": "Resizing video", "convert": "Converting video", "download": "Downloading media",
                         "audio": "Processing audio", "subtitles": "Preparing subtitles", "layout": "Changing video layout",
-                        "trim": "Exporting selected clip", "speed": "Changing video speed", "repair-sbs": "Repairing Half-SBS display"]
+                        "trim": "Exporting selected clip", "speed": "Changing video speed"]
         let operation = arguments[0]
         let activity = messages[operation] ?? "Processing"
-        let progressModes = ["upscale", "convert", "audio", "layout", "trim", "speed", "repair-sbs"]
+        let progressModes = ["upscale", "convert", "audio", "layout", "trim", "speed"]
         let label = progressModes.contains(operation)
             ? activity + " · " + URL(fileURLWithPath: arguments[operation == "layout" ? 3 : 2]).lastPathComponent
             : activity + "… Please wait."
@@ -1657,12 +1657,14 @@ final class TVT: NSObject, NSApplicationDelegate {
 
     @objc func upscale() {
         guard let videos = batchSources() else { return }
-        let choice = alert("Upscale / Downscale Video", "1080p sets the height to 1080 pixels and preserves proportions for 2D and side-by-side 3D. Full SBS can be 3840 pixels wide. For over-under 3D, use Change Aspect or Stereo Layout first. 4K fits within 3840 × 2160.", ["1080p", "4K", "Cancel"])
-        guard choice == 0 || choice == 1 else { return }
-        let target = choice == 0 ? "1080" : "2160"
+        let labels = ["480p", "720p", "1080p", "4K"]
+        let targets = ["480", "720", "1080", "2160"]
+        guard let choice = chooseOption("Upscale / Downscale Video", labels,
+            detail: "480p, 720p and 1080p set the picture height and preserve proportions for 2D and side-by-side video. Full SBS is wider than a 2D frame. For over-under 3D, use Change Aspect or Stereo Layout first. 4K fits within 3840 × 2160.", selected: 2) else { return }
+        let target = targets[choice]
         if videos.count > 1 { batchExport("upscale", setting: target, videos: videos); return }
         let source = videos[0]
-        let name = source.deletingPathExtension().lastPathComponent + (choice == 0 ? " 1080p.mp4" : " 4K.mp4")
+        let name = source.deletingPathExtension().lastPathComponent + " " + labels[choice] + ".mp4"
         exportVideo(["upscale", target, source.path], source: source, name: name, fileExtension: "mp4")
     }
 
@@ -1865,13 +1867,7 @@ final class TVT: NSObject, NSApplicationDelegate {
 
     @objc func changeLayout() {
         guard let source = sourceFiles("Choose a 2D or packed 3D video.", multiple: false)?.first,
-              let choice = chooseOption("Change Aspect or Stereo Layout", ["2D aspect ratio", "3D stereo layout", "Repair Half-SBS display (no re-encoding)"]) else { return }
-        if choice == 2 {
-            guard alert("Repair Half-SBS display", "Use this only on an already converted Half Side-by-Side video with left eye first. It corrects display proportions without re-encoding the picture or sound. Full-SBS and Over/Under files need their own layout conversion.", ["Repair", "Cancel"]) == 0 else { return }
-            exportVideo(["repair-sbs", "half", source.path], source: source,
-                        name: source.deletingPathExtension().lastPathComponent + " Display Fixed.mkv", fileExtension: "mkv")
-            return
-        }
+              let choice = chooseOption("Change Aspect or Stereo Layout", ["2D aspect ratio", "3D stereo layout"]) else { return }
         var input = "flat"
         var output: String
         if choice == 0 {
