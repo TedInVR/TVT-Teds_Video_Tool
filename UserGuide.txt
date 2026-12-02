@@ -1,4 +1,4 @@
-Ted's Video Tool (TVT) 0.8.37
+Ted's Video Tool (TVT) 0.8.38
 
 Upscale / Downscale Video (0.8.36)
 Choose 480p, 720p, 1080p or 4K. The first three choices set output height
@@ -75,12 +75,9 @@ frames; it does not synthesize extra motion detail. All subtitle tracks and
 chapters are omitted because their times would need separate adjustment; this
 is stated in the editor and save dialog. Export progress uses the new duration.
 
-On Mac, Change Speed follows the existing Replace Videos and Move Originals to
-Trash setting: by default it keeps the original base filename and moves the
-original to Trash only after a successful export. Choosing a different output
-format changes the filename extension. Disable replacement in the app menu to
-save a separate copy. Windows asks for a separate destination and retains the
-original, consistent with its other conversion tools.
+Change Speed keeps the original and saves a separate copy. On Mac it saves
+beside the source with Speed in the filename, adding a number if needed.
+Windows opens a save dialog initially pointing to the source folder.
 
 The main window and app icon use the same TVT mark.
 Install and update
@@ -123,13 +120,14 @@ File Explorer. The banner indicates activity without estimating progress.
 
 Batch processing
 Drop or browse for multiple videos, then choose Upscale / Downscale Video, Convert
-Video, or Extract or Remove Audio. Pick the settings once and select a
-destination folder. TVT works through the files one at a time, shows
+Video, or Extract or Remove Audio. Pick the settings once. Each result saves
+beside its own original. TVT works through the files one at a time, shows
 the current file, its number in the batch, and its estimated encoding
 percentage when available. TVT reports any failures at the end. Other files
 continue if one fails. Existing outputs are kept; TVT adds a number
 when two output names would match. Show Result reveals the output folder.
-With one video, these tools still ask for a specific output filename.
+For a single video, Mac saves a separately named result beside the source;
+Windows opens a save dialog initially pointing to the source folder.
 The percentage describes the current file and may pause while TVT
 finishes saving it. Trim Clip and layout exports also show an estimate.
 
@@ -233,8 +231,8 @@ restore each eye's proportions. Output is H.264 video in MKV, with
 original audio, compatible subtitle tracks, attachments, and chapters.
 Existing subtitle placement is copied as-is and may need adjustment.
 Batch conversion uses the same chosen input layout for all videos.
-Mac follows the Replace Videos and Move Originals to Trash setting.
-Windows saves a separate copy. These options are available on both.
+Both platforms keep the original and save a separate copy. On Mac the new
+file goes beside the source; Windows opens a save dialog in that folder.
 
 Upscale / Downscale Video
 Choose 1080p (1080 pixels high, width follows picture proportions) or
@@ -290,16 +288,21 @@ sign-in-only videos may be unavailable. Download material you have
 permission to save. For sites that require Deno, follow the GitHub README.
 Choose the save location for every download.
 
-Replacing videos on Mac
-By default, Upscale / Downscale Video, Convert Video (regular video files), Change
-Aspect or Stereo Layout, embedded subtitles, and keeping or removing
-audio replace the source video. TVT finishes the new file before moving
-the original to Trash. The replacement stays beside the original, with
-the same name and an updated extension if you changed the format.
-Turn off Ted's Video Tool > Replace Videos and Move Originals to Trash
-to save separate copies. Clip exports, AI Restore, split and merge
-operations, disc imports, downloads, extracted audio, and subtitle
-sidecars save separately. Windows continues to save separate copies.
+Keeping originals (0.8.38)
+TVT no longer replaces source videos or moves them to Trash. The old
+replacement menu option has been removed, and any previously saved choice
+is ignored. Upscale / Downscale Video, Convert Video (regular videos),
+Change Aspect or Stereo Layout, Change Speed, embedded subtitles, and
+keeping or removing audio save a separate result beside the source on Mac.
+The new filename describes the operation, with a number added if that name
+already exists. Existing files are never overwritten by the engine.
+Windows also keeps originals; its single-file tools open a save dialog
+initially pointing to the source folder. On both platforms batch results
+save beside each individual source, including batches from different folders.
+Clip exports, AI Restore, split and merge operations, disc imports,
+downloads, extracted audio, and subtitle sidecars continue saving separate
+outputs through their existing save dialogs. The original stays available
+for another operation until you choose to remove it yourself.
 
 Extract or Remove Audio
 Choose Keep English Audio Only (MKV) to keep all audio tracks tagged
@@ -313,7 +316,7 @@ language tags, codecs, and channel counts, and check any other tracks
 you want to keep. The new MKV copies the video, selected audio, and
 compatible subtitles and attachments without re-encoding. It also
 keeps chapters and uses the first retained audio track as the default.
-The source is handled according to the replacement preference above.
+The source stays in its original location, unchanged.
 
 Choose MP3, M4A, FLAC, or WAV to export the first audio track as a
 separate file. Choose Remove audio to create a silent MKV. That option
@@ -392,8 +395,8 @@ Output is H.264 MKV with all audio tracks copied and chapters retained.
 Video is re-encoded; borders may round the canvas up slightly to even
 pixel dimensions. Existing subtitles are omitted because stereo subtitle
 positions need to match the padded frame; add them after padding.
-Available on Mac and Windows through the same engine. The Mac uses your
-existing replacement/Trash preference; Windows asks for a separate output.
+Available on Mac and Windows through the same engine. Mac saves a separate
+result beside the source; Windows asks for a separate output. Both keep originals.
 
 For 2D footage, choose 16:9, 4:3, 1:1, or 9:16. TVT adds black padding
 to fit the whole picture. For 3D footage, choose the current and desired
@@ -451,9 +454,9 @@ for single files and batches. 1080p remains the initially selected choice.
 keeping display proportions and rounding width to an even number. A 4:3 video
 becomes 640x480 or 960x720. Full SBS remains a combined two-eye frame, wider
 than a 2D image of the same height. Over/Under video needs layout conversion
-first. The existing 4K option fits within 3840x2160. Encoding and file replacement
-behavior are unchanged: Mac follows its filename/Trash preference; Windows
-saves a separate output. Batch filenames use the selected resolution label.
+first. The existing 4K option fits within 3840x2160. Encoding is unchanged.
+Both platforms retain originals and save separate outputs. Batch filenames
+use the selected resolution label.
 
 The temporary Half-SBS repair option has been removed because the affected
 files have been repaired. The half-stereo conversion correction remains:

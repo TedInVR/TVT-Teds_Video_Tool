@@ -325,7 +325,7 @@ function Finish-Batch {
     $status.Text = "Batch finished. $($batch.Completed) of $count completed."
     $banner.BackColor = if ($batch.Failures.Count) { [Drawing.Color]::FromArgb(255,211,209) } else { [Drawing.Color]::FromArgb(201,237,209) }
     if ($batch.Completed) {
-        $script:resultPath = $batch.Directory
+        $script:resultPath = $batch.Result
         $reveal.Visible = $true
     }
     if ($batch.Failures.Count) {
@@ -339,7 +339,7 @@ function Start-BatchItem {
     while ($batch.Index -lt $batch.Files.Count) {
         $video = $batch.Files[$batch.Index]
         try {
-            Start-Engine @('batch-item',$batch.Operation,$batch.Setting,$video,$batch.Directory)
+            Start-Engine @('batch-item',$batch.Operation,$batch.Setting,$video,([IO.Path]::GetDirectoryName($video)))
             $job.Label = "Video $($batch.Index + 1) of $($batch.Files.Count) - $([IO.Path]::GetFileName($video))"
             $status.Text = $job.Label
             return
@@ -351,16 +351,10 @@ function Start-BatchItem {
     Finish-Batch
 }
 function Start-Batch($operation, $setting, [string[]]$videos) {
-    $dialog = New-Object Windows.Forms.FolderBrowserDialog
-    try {
-        $dialog.Description = "Choose one folder for all $($videos.Count) outputs."
-        $dialog.SelectedPath = [IO.Path]::GetDirectoryName($videos[0])
-        if ($dialog.ShowDialog($form) -ne 'OK') { return }
-        $directory = $dialog.SelectedPath
-    } finally { $dialog.Dispose() }
+    $directory = [IO.Path]::GetDirectoryName($videos[0])
     $script:batch = @{
         Operation=$operation; Setting=$setting; Files=$videos; Directory=$directory
-        Index=0; Completed=0; Failures=(New-Object 'System.Collections.Generic.List[string]')
+        Index=0; Completed=0; Result=$null; Failures=(New-Object 'System.Collections.Generic.List[string]')
     }
     $script:resultPath = $null
     $reveal.Visible = $false
@@ -437,7 +431,7 @@ $poll.Add_Tick({
     $script:job = $null
     if ($script:batch) {
         $batch = $script:batch
-        if ($code -eq 0 -and $result) { $batch.Completed++ }
+        if ($code -eq 0 -and $result) { $batch.Completed++; $batch.Result = $result }
         else {
             $video = [IO.Path]::GetFileName($batch.Files[$batch.Index])
             if ($errors.Length -gt 350) { $errors = $errors.Substring($errors.Length - 350) }

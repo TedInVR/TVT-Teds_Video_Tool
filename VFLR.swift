@@ -668,11 +668,6 @@ final class TVT: NSObject, NSApplicationDelegate {
         menu.addItem(app)
         app.submenu = NSMenu(title: "Ted's Video Tool")
         app.submenu?.addItem(withTitle: "About Ted's Video Tool", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
-        if let item = app.submenu?.addItem(withTitle: "Replace Videos and Move Originals to Trash",
-                                           action: #selector(toggleVideoReplacement(_:)), keyEquivalent: "") {
-            item.target = self
-            item.state = replacesVideos ? .on : .off
-        }
         app.submenu?.addItem(.separator())
         app.submenu?.addItem(withTitle: "Quit Ted's Video Tool", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
@@ -929,96 +924,26 @@ final class TVT: NSObject, NSApplicationDelegate {
         return panel.runModal() == .OK ? panel.url?.path : nil
     }
 
-    var replacesVideos: Bool {
-        UserDefaults.standard.object(forKey: "ReplaceVideos") as? Bool ?? true
-    }
-
-    @objc func toggleVideoReplacement(_ item: NSMenuItem) {
-        let enabled = !replacesVideos
-        UserDefaults.standard.set(enabled, forKey: "ReplaceVideos")
-        item.state = enabled ? .on : .off
-    }
-
-    struct VideoReplacement {
-        let source: URL
-        let original: NSDictionary
-
-        init(_ source: URL) throws {
-            self.source = source
-            original = try Self.identity(source)
+    // Keep every source. The engine refuses existing destinations, including race-time collisions.
+    func availableVideoOutput(_ name: String, near source: URL, fileExtension ext: String) -> URL {
+        let directory = source.deletingLastPathComponent()
+        let base = URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent
+        var output = directory.appendingPathComponent(base).appendingPathExtension(ext)
+        var number = 2
+        while FileManager.default.fileExists(atPath: output.path)
+                || (try? FileManager.default.destinationOfSymbolicLink(atPath: output.path)) != nil {
+            output = directory.appendingPathComponent("\(base) (\(number))").appendingPathExtension(ext)
+            number += 1
         }
-
-        private static func identity(_ url: URL) throws -> NSDictionary {
-            let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
-            guard attributes[.type] as? FileAttributeType == .typeRegular,
-                  let file = attributes[.systemFileNumber], let device = attributes[.systemNumber],
-                  let size = attributes[.size], let modified = attributes[.modificationDate] else {
-                throw NSError(domain: "TVT", code: 1, userInfo: [
-                    NSLocalizedDescriptionKey: "Only regular files can be replaced."
-                ])
-            }
-            return ["file": file, "device": device, "size": size, "modified": modified]
-        }
-
-        func install(_ output: URL) throws -> URL {
-            let manager = FileManager.default
-            let sameExtension = source.pathExtension.caseInsensitiveCompare(output.pathExtension) == .orderedSame
-            let final = sameExtension ? source : source.deletingPathExtension().appendingPathExtension(output.pathExtension)
-            let outputAttributes = try manager.attributesOfItem(atPath: output.path)
-            guard try Self.identity(source).isEqual(original), output != source,
-                  outputAttributes[.type] as? FileAttributeType == .typeRegular,
-                  let size = outputAttributes[.size] as? NSNumber,
-                  size.int64Value > 0 else {
-                throw NSError(domain: "TVT", code: 2, userInfo: [
-                    NSLocalizedDescriptionKey: "The source changed during processing or the new file is empty."
-                ])
-            }
-            if !sameExtension {
-                // Publish the new extension before touching the original. A name collision fails here.
-                try manager.moveItem(at: output, to: final)
-                do { try manager.trashItem(at: source, resultingItemURL: nil) }
-                catch {
-                    if (try? manager.moveItem(at: final, to: output)) == nil {
-                        throw NSError(domain: "TVT", code: 3, userInfo: [
-                            NSLocalizedDescriptionKey: "The original could not be moved to Trash. The new file is at \(final.path)."
-                        ])
-                    }
-                    throw error
-                }
-                return final
-            }
-            var trashed: NSURL?
-            try manager.trashItem(at: source, resultingItemURL: &trashed)
-            do { try manager.moveItem(at: output, to: final) }
-            catch {
-                if let trashed = trashed { try? manager.moveItem(at: trashed as URL, to: source) }
-                throw error
-            }
-            return final
-        }
+        return output
     }
 
     func exportVideo(_ arguments: [String], source: URL, name: String, fileExtension ext: String,
                      outputIndex: Int? = nil) {
-        let replacement: VideoReplacement?
-        let output: String
-        if replacesVideos {
-            do { replacement = try VideoReplacement(source) }
-            catch {
-                alert("Could not prepare video replacement", error.localizedDescription)
-                return
-            }
-            output = source.deletingLastPathComponent()
-                .appendingPathComponent("TVT Pending " + UUID().uuidString)
-                .appendingPathExtension(ext).path
-        } else {
-            replacement = nil
-            guard let path = save(name, near: source, fileExtension: ext) else { return }
-            output = path
-        }
+        let output = availableVideoOutput(name, near: source, fileExtension: ext)
         var job = arguments
-        job.insert(output, at: outputIndex ?? job.count)
-        export(job, replacement: replacement)
+        job.insert(output.path, at: outputIndex ?? job.count)
+        export(job)
     }
 
     func execute(_ script: URL, _ arguments: [String], progressFile: URL? = nil, done: @escaping (Bool, String) -> Void) {
@@ -1287,7 +1212,7 @@ final class TVT: NSObject, NSApplicationDelegate {
         }
     }
 
-    func export(_ arguments: [String], replacement: VideoReplacement? = nil) {
+    func export(_ arguments: [String]) {
         guard !processing, !queued else { return }
         let messages = ["split": "Splitting movie", "join": "Joining parts", "link": "Linking videos",
                         "upscale": "Resizing video", "convert": "Converting video", "download": "Downloading media",
@@ -1306,22 +1231,8 @@ final class TVT: NSObject, NSApplicationDelegate {
             self.endProcessing(finished ? "Finished. Your result is ready." : "Processing failed.", success: finished)
             if finished {
                 let rendered = URL(fileURLWithPath: output)
-                do {
-                    self.result = try replacement?.install(rendered) ?? rendered
-                    if let replacement = replacement, self.sources.contains(replacement.source) {
-                        let updated = self.sources.map { $0 == replacement.source ? self.result ?? rendered : $0 }
-                        self.loadSources(updated)
-                    }
-                    self.revealButton.isHidden = false
-                } catch {
-                    self.endProcessing("Video saved. Replacement could not finish.", success: false)
-                    if FileManager.default.fileExists(atPath: rendered.path) {
-                        self.result = rendered
-                        self.revealButton.isHidden = false
-                    }
-                    self.alert("Could not replace the original",
-                               error.localizedDescription + "\n\nCheck the output folder and Trash. Pending output: " + rendered.path)
-                }
+                self.result = rendered
+                self.revealButton.isHidden = false
             } else {
                 self.alert("Processing failed", output.isEmpty ? "No result was created." : String(output.suffix(4000)))
             }
@@ -1348,35 +1259,17 @@ final class TVT: NSObject, NSApplicationDelegate {
 
     func batchExport(_ operation: String, setting: String, videos: [URL]) {
         guard !processing, !queued else { return }
-        let replace = replacesVideos && (operation != "audio" || ["silent", "english"].contains(setting))
-        let folder: URL
-        if replace {
-            folder = videos[0].deletingLastPathComponent()
-        } else {
-            let panel = NSOpenPanel()
-            panel.message = "Choose one folder for all \(videos.count) outputs."
-            panel.prompt = "Start Batch"
-            panel.canChooseDirectories = true
-            panel.canChooseFiles = false
-            panel.canCreateDirectories = true
-            panel.directoryURL = videos[0].deletingLastPathComponent()
-            guard panel.runModal() == .OK, let selected = panel.url else { return }
-            folder = selected
-        }
         let script = resources.appendingPathComponent("engine.sh")
         var failures: [String] = []
-        var installed: [URL: URL] = [:]
+        var outputs: [URL] = []
         beginProcessing("Preparing batch…")
 
         func next(_ index: Int) {
             if index == videos.count {
                 let completed = videos.count - failures.count
                 self.endProcessing("Batch finished. \(completed) of \(videos.count) completed.", success: failures.isEmpty)
-                if !installed.isEmpty, !self.sources.isEmpty {
-                    self.loadSources(self.sources.map { installed[$0] ?? $0 })
-                }
-                if completed > 0 {
-                    self.result = videos.compactMap { installed[$0] }.first?.deletingLastPathComponent() ?? folder
+                if let first = outputs.first {
+                    self.result = first.deletingLastPathComponent()
                     self.revealButton.isHidden = false
                 }
                 if !failures.isEmpty {
@@ -1387,20 +1280,12 @@ final class TVT: NSObject, NSApplicationDelegate {
             }
             let video = videos[index]
             let label = "Video \(index + 1) of \(videos.count) · \(video.lastPathComponent)"
-            let replacement: VideoReplacement?
-            do { replacement = replace ? try VideoReplacement(video) : nil }
-            catch {
-                failures.append(video.lastPathComponent + ": " + error.localizedDescription)
-                DispatchQueue.main.async { next(index + 1) }
-                return
-            }
-            let directory = replace ? video.deletingLastPathComponent() : folder
+            let directory = video.deletingLastPathComponent()
             self.executeWithProgress(script, ["batch-item", operation, setting, video.path, directory.path], label: label) { success, output in
                 if !success || output.isEmpty {
                     failures.append(video.lastPathComponent + ": " + String(output.suffix(350)))
-                } else if let replacement = replacement {
-                    do { installed[video] = try replacement.install(URL(fileURLWithPath: output)) }
-                    catch { failures.append(video.lastPathComponent + ": " + error.localizedDescription + "\nOutput: " + output) }
+                } else {
+                    outputs.append(URL(fileURLWithPath: output))
                 }
                 next(index + 1)
             }
