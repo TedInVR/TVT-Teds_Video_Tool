@@ -1867,7 +1867,7 @@ final class TVT: NSObject, NSApplicationDelegate {
 
     @objc func changeLayout() {
         guard let source = sourceFiles("Choose a 2D or packed 3D video.", multiple: false)?.first,
-              let choice = chooseOption("Change Aspect or Stereo Layout", ["2D aspect ratio", "3D stereo layout"]) else { return }
+              let choice = chooseOption("Change Aspect or Stereo Layout", ["2D aspect ratio", "3D stereo layout", "Pad 4:3 to 16:9 for XBP (XREAL Beam Pro)"]) else { return }
         var input = "flat"
         var output: String
         if choice == 0 {
@@ -1875,6 +1875,12 @@ final class TVT: NSObject, NSApplicationDelegate {
             guard let ratio = chooseOption("Choose an aspect ratio", ratios,
                                            detail: "TVT adds padding to fit the entire picture.") else { return }
             output = ratios[ratio]
+        } else if choice == 2 {
+            let layouts = [("2D", "flat")] + stereoLayouts
+            guard let from = chooseOption("Current video layout", layouts.map { $0.0 },
+                detail: "Adds black borders without stretching or cropping. 3D is saved as Full Side-by-Side with each eye padded separately to 16:9. Audio is retained. Add stereo subtitles after padding.") else { return }
+            input = layouts[from].1
+            output = "xbp"
         } else {
             let names = stereoLayouts.map { $0.0 }
             guard let from = chooseOption("Current stereo layout (left eye first)", names),

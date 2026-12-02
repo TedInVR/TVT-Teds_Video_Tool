@@ -334,7 +334,29 @@ elif [[ "$mode" == layout ]]; then
     destination=$4
     stage_output "$destination"
     flags=()
-    if [[ "$input" == flat ]]; then
+    if [[ "$output" == xbp ]]; then
+        # XBP expects a 16:9 picture per eye. Pad before packing, never the combined pair.
+        units="ceil(max(iw/16,ih/9)/2)*2"
+        pad="pad=w='$units*16':h='$units*9':x=(ow-iw)/2:y=(oh-ih)/2:color=black"
+        if [[ "$input" == flat ]]; then
+            filter="scale=w='max(2,trunc(iw*sar/2)*2)':h='max(2,trunc(ih/2)*2)',setsar=1,$pad,sidedata=mode=delete:type=STEREO3D"
+            video_filter=(-map 0:V:0 -vf "$filter")
+            flags=(-metadata:s:v:0 stereo_mode=mono)
+        else
+            case "$input" in
+                sbsl|sbs2l) crop='iw/2:ih'; right='iw/2:0' ;;
+                abl|ab2l) crop='iw:ih/2'; right='0:ih/2' ;;
+                *) echo 'Choose the current video layout.' >&2; exit 1 ;;
+            esac
+            x=1; y=1
+            if [[ "$input" == sbs2l ]]; then x=2; fi
+            if [[ "$input" == ab2l ]]; then y=2; fi
+            size="scale=w='max(2,trunc(iw*$x/2)*2)':h='max(2,trunc(ih*$y/2)*2)',setsar=1"
+            filter="[0:V:0]split=2[l][r];[l]crop=$crop:0:0:exact=1,$size,$pad[left];[r]crop=$crop:$right:exact=1,$size,$pad[right];[left][right]hstack,setsar=1,sidedata=mode=delete:type=STEREO3D[packed]"
+            video_filter=(-filter_complex_threads 1 -filter_complex "$filter" -map '[packed]')
+            flags=(-metadata:s:v:0 stereo_mode=left_right)
+        fi
+    elif [[ "$input" == flat ]]; then
         case "$output" in
             16:9) rw=16; rh=9 ;; 4:3) rw=4; rh=3 ;; 1:1) rw=1; rh=1 ;; 9:16) rw=9; rh=16 ;; *) exit 1 ;;
         esac

@@ -1153,7 +1153,7 @@ function Choose-Operation($operation) {
                 if ($destination) { Start-Engine (@('subtitles',$file,$destination,$layout,$depth) + $inputArgs) }
             }
             'Change Aspect or Stereo Layout' {
-                $choice = Pick-Index 'Change Aspect or Stereo Layout' @('2D aspect ratio (pad to fit)','3D stereo layout')
+                $choice = Pick-Index 'Change Aspect or Stereo Layout' @('2D aspect ratio (pad to fit)','3D stereo layout','Pad 4:3 to 16:9 for XBP (XREAL Beam Pro)')
                 if ($choice -lt 0) { return }
                 $from = 'flat' 
                 if ($choice -eq 0) {
@@ -1161,6 +1161,11 @@ function Choose-Operation($operation) {
                     $toIndex = Pick-Index 'Choose an aspect ratio' $ratios
                     if ($toIndex -lt 0) { return }
                     $to = $ratios[$toIndex]
+                } elseif ($choice -eq 2) {
+                    $fromIndex = Pick-Index 'Current layout - pads each eye to 16:9; 3D output is Full SBS. Add stereo subtitles afterward.' (@('2D') + $layoutLabels)
+                    if ($fromIndex -lt 0) { return }
+                    $from = (@('flat') + $layoutCodes)[$fromIndex]
+                    $to = 'xbp'
                 } else {
                     $fromIndex = Pick-Index 'Current stereo layout (left eye first)' $layoutLabels
                     if ($fromIndex -lt 0) { return }

@@ -1,4 +1,4 @@
-Ted's Video Tool (TVT) 0.8.36
+Ted's Video Tool (TVT) 0.8.37
 
 Upscale / Downscale Video (0.8.36)
 Choose 480p, 720p, 1080p or 4K. The first three choices set output height
@@ -379,6 +379,22 @@ OpenSubtitles setup
    Python 3 is required for online lookup and stereo subtitle authoring.
 
 Change Aspect or Stereo Layout
+Pad 4:3 to 16:9 for XBP (XREAL Beam Pro) (new in 0.8.37)
+Choose this option, then identify the current layout: 2D, Full/Half SBS,
+or Full/Half Over-Under (left eye first). TVT adds centered black borders
+without cropping or stretching the picture. For stereo it pads EACH EYE
+separately and saves Full SBS, with square pixels and correct stereo tags.
+For example, 2880 x 1080 Full SBS (1440 x 1080 per eye) becomes
+3840 x 1080 (1920 x 1080 per eye). 2D becomes a single 16:9 frame.
+Full SBS output is wider than an ordinary 2D video. This option prepares
+video for XBP; it is not the Half SBS conversion intended for the Shield.
+Output is H.264 MKV with all audio tracks copied and chapters retained.
+Video is re-encoded; borders may round the canvas up slightly to even
+pixel dimensions. Existing subtitles are omitted because stereo subtitle
+positions need to match the padded frame; add them after padding.
+Available on Mac and Windows through the same engine. The Mac uses your
+existing replacement/Trash preference; Windows asks for a separate output.
+
 For 2D footage, choose 16:9, 4:3, 1:1, or 9:16. TVT adds black padding
 to fit the whole picture. For 3D footage, choose the current and desired
 layout. The converter supports Full SBS, Half SBS, Full Over-Under,
