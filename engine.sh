@@ -332,6 +332,11 @@ elif [[ "$mode" == layout ]]; then
     output=$2
     source_file=$3
     destination=$4
+    case "$destination" in
+        *.[mM][pP]4) extension=mp4; layout_audio=("${audio_encoding[@]}"); container_flags=(-movflags +faststart) ;;
+        *.[mM][kK][vV]) extension=mkv; layout_audio=(-c:a copy); container_flags=() ;;
+        *) echo 'Choose an MP4 or MKV output filename.' >&2; exit 1 ;;
+    esac
     stage_output "$destination"
     flags=()
     if [[ "$output" == xbp ]]; then
@@ -388,8 +393,9 @@ elif [[ "$mode" == layout ]]; then
         flags=(-metadata:s:v:0 "stereo_mode=$stereo")
     fi
     run_ffmpeg -n -i "$source_file" "${video_filter[@]}" -map '0:a?' \
-        "${video_encoding[@]}" -c:a copy ${flags[@]+"${flags[@]}"} "$output_stage/result.mkv"
-    publish "$output_stage/result.mkv" "$destination"
+        -map_metadata 0 -map_chapters 0 "${video_encoding[@]}" "${layout_audio[@]}" \
+        ${flags[@]+"${flags[@]}"} ${container_flags[@]+"${container_flags[@]}"} "$output_stage/result.$extension"
+    publish "$output_stage/result.$extension" "$destination"
 elif [[ "$mode" == convert && ( "$1" == cross-* || "$1" == anaglyph-* ) ]]; then
     setting=$1
     source_file=$2

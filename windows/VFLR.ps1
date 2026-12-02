@@ -1168,7 +1168,10 @@ function Choose-Operation($operation) {
                     $from = $layoutCodes[$fromIndex]
                     $to = $layoutCodes[$toIndex]
                 }
-                $destination = Pick-Output $file 'mkv' 'Reframed'
+                $formatIndex = Pick-Index 'Save video as - MP4 converts audio to AAC; MKV copies audio. Add subtitles afterward.' @('MP4 (H.264 / AAC)','MKV (H.264 / original audio)')
+                if ($formatIndex -lt 0) { return }
+                $extension = @('mp4','mkv')[$formatIndex]
+                $destination = Pick-Output $file $extension 'Reframed'
                 if ($destination) { Start-Engine @('layout',$from,$to,$file,$destination) }
             }
             'Convert Video' {

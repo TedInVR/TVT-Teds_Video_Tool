@@ -1774,8 +1774,11 @@ final class TVT: NSObject, NSApplicationDelegate {
             output = stereoLayouts[to].1
             if input == output { return }
         }
-        let name = source.deletingPathExtension().lastPathComponent + " Reframed.mkv"
-        exportVideo(["layout", input, output, source.path], source: source, name: name, fileExtension: "mkv")
+        guard let format = chooseOption("Save video as", ["MP4 (H.264 / AAC)", "MKV (H.264 / original audio)"],
+            detail: "MP4 converts audio tracks to AAC for playback compatibility. MKV copies the original audio. Both retain chapters and save a separate file. Add subtitles after changing the layout.") else { return }
+        let ext = format == 0 ? "mp4" : "mkv"
+        let name = source.deletingPathExtension().lastPathComponent + " Reframed." + ext
+        exportVideo(["layout", input, output, source.path], source: source, name: name, fileExtension: ext)
     }
 
     func conversionProfiles() -> [[String]] {
