@@ -1197,7 +1197,7 @@ final class TVT: NSObject, NSApplicationDelegate {
                 let updated = report["updated_at"] as? Double ?? 0
                 let phase = report["phase"] as? String ?? ""
                 let stale = Date().timeIntervalSince1970 - updated > 30 && ["scenes", "conversion"].contains(phase)
-                self?.status.stringValue = (stale ? "Updating time estimate…" : summary) + " · " + label
+                self?.status.stringValue = (stale ? "Updating speed and time…" : summary) + " · " + label
                 return
             }
             guard let durationText = try? String(contentsOf: duration, encoding: .utf8),

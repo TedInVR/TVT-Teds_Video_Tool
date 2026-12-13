@@ -3,7 +3,7 @@ import json
 import os
 import sys
 import time
-from iw3_progress import remaining_seconds, write_status
+from iw3_progress import processing_rate, remaining_seconds, write_status
 
 
 def main():
@@ -41,7 +41,7 @@ def main():
             phase = 'scenes' if 'scene' in str(self.desc).lower() else 'conversion'
             fraction = min(1.0, max(0.0, self.n / self.total))
             percent = fraction * 10 if phase == 'scenes' else 10 + fraction * 80
-            rate = info.get('rate')
+            rate = processing_rate(self.n, info.get('elapsed', 0), info.get('rate'))
             estimate = remaining_seconds(self.n, self.total, info.get('elapsed', 0), rate)
             write_status(progress, phase, percent, estimate, self.n, self.total, rate)
             if progress:

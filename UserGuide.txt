@@ -1,4 +1,4 @@
-Ted's Video Tool (TVT) 0.8.41
+Ted's Video Tool (TVT) 0.8.42
 
 2D to 3D (IW3) (0.8.40, first integration)
 Use the new button in Picture and Format with one ordinary 2D video.
@@ -56,6 +56,22 @@ IW3 after the existing movie finishes. Avoid changing the shared installation
 while either program is processing. A new process can retain another copy of
 model allocations, so two simultaneous conversions can compete for memory.
 Optional advanced runtime override: TVT_IW3_PYTHON selects the installed Python.
+
+Processing frames per second (0.8.42)
+During 2D to 3D conversion, the bottom banner now shows processing speed,
+for example "25% - 4.25 fps - About 2m 15s left in conversion". This measures
+frames actually processed per second of elapsed time, not the saved video's
+playback frame rate. It uses the installed IW3/tqdm smoothed rate, falling
+back to the average rate when a smoothed rate is not yet available. After
+a brief warm-up it updates as processing speed changes. Sub-1 fps rates
+remain visible with two decimals; extremely low rates show <0.01 fps.
+Loading, scene analysis, and final audio/saving do not show a conversion
+fps value. If progress goes stale for 30 seconds, the old rate is hidden
+until a fresh update arrives. This display is the same on Mac and Windows.
+For comparisons, note each app's speed after it settles when running alone,
+then while both run. Scene complexity and different conversion settings also
+affect speed; raw fps from two different clips is not a controlled benchmark.
+No quality settings, output frame rates, or suspension behavior are changed.
 
 Time remaining (0.8.41)
 The bottom banner shows an estimated remaining time for the active IW3 stage

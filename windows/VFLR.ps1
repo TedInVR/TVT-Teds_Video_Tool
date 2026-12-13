@@ -391,7 +391,7 @@ function Update-EncodeProgress($job) {
         if ($job.IsIW3 -and (Test-Path -LiteralPath "$($job.Progress).status.json")) {
             $report = [IO.File]::ReadAllText("$($job.Progress).status.json") | ConvertFrom-Json
             $age = ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0) - [double]$report.updated_at
-            $summary = if ($age -gt 30 -and $report.phase -in @('scenes','conversion')) { 'Updating time estimate...' } else { [string]$report.summary }
+            $summary = if ($age -gt 30 -and $report.phase -in @('scenes','conversion')) { 'Updating speed and time...' } else { [string]$report.summary }
             $status.Text = "$summary - $($job.Label)"
             return
         }
