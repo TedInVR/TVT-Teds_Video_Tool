@@ -7,7 +7,7 @@ version=$(cat VERSION)
 contents="$app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
 MACOSX_DEPLOYMENT_TARGET=12.0 /usr/bin/xcrun swiftc -O VFLR.swift -o "$contents/MacOS/TVT"
-cp engine.sh update.sh UserGuide.txt TVT.png ConversionProfiles.tsv subtitle_tools.py restore.sh disc_tools.py "$contents/Resources/"
+cp engine.sh update.sh UserGuide.txt TVT.png ConversionProfiles.tsv subtitle_tools.py restore.sh disc_tools.py iw3_tools.py iw3_worker.py iw3_recipe.json "$contents/Resources/"
 cp VFLR.icns "$contents/Resources/TVT-$version.icns"
 cat > "$contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

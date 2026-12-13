@@ -67,7 +67,7 @@ $script:sources = @()
 $buttons = @()
 $groups = @(
     @{ Title = 'Edit and Assemble'; X = 18; Y = 127; Tools = @('Trim Clip','Split Movie','Join Parts','Link Videos','Import Disc Backup') },
-    @{ Title = 'Picture and Format'; X = 322; Y = 127; Tools = @('Upscale / Downscale Video','Convert Video','Change Aspect or Stereo Layout','Change Speed') },
+    @{ Title = 'Picture and Format'; X = 322; Y = 127; Tools = @('Upscale / Downscale Video','Convert Video','Change Aspect or Stereo Layout','Change Speed','2D to 3D (IW3)') },
     @{ Title = 'Audio and Subtitles'; X = 18; Y = 345; Tools = @('Extract or Remove Audio','Add Subtitles') },
     @{ Title = 'Inspect and Download'; X = 322; Y = 345; Tools = @('MediaInfo','Download Online') }
 )
@@ -235,12 +235,17 @@ function Find-Tool([string]$name) {
     throw "$name is required. See Help > TVT User Guide for installation."
 }
 function New-EngineProcess([string[]]$arguments) {
+    $isIW3 = $arguments[0] -eq 'iw3-convert'
     $process = New-Object Diagnostics.Process
     $info = $process.StartInfo
-    if ($arguments[0] -in @('disc-scan','disc-import')) {
+    if ($arguments[0] -in @('disc-scan','disc-import','iw3-convert')) {
         $info.FileName = Find-Tool 'python.exe'
         $info.EnvironmentVariables['PYTHONIOENCODING'] = 'utf-8'
-        $info.Arguments = (@((Join-Path $root 'disc_tools.py')) + $arguments | ForEach-Object { Quote-Arg $_ }) -join ' '
+        if ($arguments[0] -eq 'iw3-convert') {
+            $worker = Join-Path $root 'iw3_tools.py'
+            $arguments = @('convert') + @($arguments | Select-Object -Skip 1)
+        } else { $worker = Join-Path $root 'disc_tools.py' }
+        $info.Arguments = (@($worker) + $arguments | ForEach-Object { Quote-Arg $_ }) -join ' '
     } else {
         $info.FileName = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
         if (-not (Test-Path -LiteralPath $info.FileName)) {
@@ -284,12 +289,14 @@ function New-EngineProcess([string[]]$arguments) {
     }
 }
 function Start-Engine([string[]]$arguments, [string]$reportName, [string]$trimSource, [string]$discSource, [string]$audioSource, [string]$speedSource) {
+    $isIW3 = $arguments[0] -eq 'iw3-convert'
     $script:job = New-EngineProcess $arguments
     $script:job.Report = $reportName
     $script:job.SpeedSource = $speedSource
     $script:job.TrimSource = $trimSource
     $script:job.DiscSource = $discSource
     $script:job.AudioSource = $audioSource
+    $script:job.IsIW3 = $isIW3
     foreach ($button in $buttons) { $button.Enabled = $false }
     $browse.Enabled = $false
     $clear.Enabled = $false
@@ -301,11 +308,11 @@ function Start-Engine([string[]]$arguments, [string]$reportName, [string]$trimSo
         subtitles='Preparing subtitles'; layout='Changing video layout'; info='Reading media information'
         duration='Opening editor'; trim='Exporting selected clip'; speed='Changing video speed'
         'disc-scan'='Scanning disc backup'; 'disc-import'='Importing disc title'; 'batch-item'='Processing batch item'
-        'audio-tracks'='Reading audio tracks'
+        'audio-tracks'='Reading audio tracks'; 'iw3-convert'='Converting to 3D'
     }
     $job.Label = $messages[$arguments[0]] + '... Please wait.'
     if ($job.Progress -and $arguments[0] -ne 'batch-item') {
-        $index = if ($arguments[0] -eq 'layout') { 3 } else { 2 }
+        $index = if ($isIW3) { 4 } elseif ($arguments[0] -eq 'layout') { 3 } else { 2 }
         $job.Label = $messages[$arguments[0]] + ' - ' + [IO.Path]::GetFileName($arguments[$index])
     }
     $job.NextProgress = 0
@@ -484,6 +491,7 @@ $poll.Add_Tick({
             Show-Report $report $result
         } else {
             $script:resultPath = $result
+            if ($job.IsIW3) { Notice '3D conversion finished' 'Original kept. If you suspended a movie in IW3, return there and click Resume.' }
             $status.Text = 'Finished. Your result is ready.'
             $reveal.Visible = $true
         }
@@ -1046,6 +1054,25 @@ function Choose-Operation($operation) {
         if ($multiple -and $files.Count -lt 2) { Notice $operation 'Choose at least two files.'; return }
         $file = $files[0]
         switch ($operation) {
+            '2D to 3D (IW3)' {
+                $runtime = Join-Path $env:USERPROFILE 'iw3\nunif'
+                if (-not (Test-Path -LiteralPath (Join-Path $runtime 'iw3\__init__.py'))) {
+                    $picker = New-Object Windows.Forms.FolderBrowserDialog
+                    try {
+                        $picker.Description = 'Choose the existing nunif folder containing iw3. TVT does not install or update IW3.'
+                        if ($picker.ShowDialog($form) -ne 'OK') { return }
+                        $runtime = $picker.SelectedPath
+                    } finally { $picker.Dispose() }
+                }
+                $depthIndex = Pick-Index "Depth resolution - Ted's Distill_Any_S inpainting recipe; IW3 may round internally" @('384','448','512')
+                if ($depthIndex -lt 0) { return }
+                $formatIndex = Pick-Index '3D output' @('Full Side-by-Side','Half Side-by-Side','Red/Cyan Anaglyph (Dubois)')
+                if ($formatIndex -lt 0) { return }
+                $reply = [Windows.Forms.MessageBox]::Show($form, 'Suspend any running movie in IW3 yourself first. TVT cannot detect or control that job. Suspending may not free its memory. Try a short clip first. Output is MP4; all source audio becomes AAC and subtitles are omitted. Resume IW3 afterward. Continue?', 'Convert to 3D', 'OKCancel', 'Information')
+                if ($reply -ne 'OK') { return }
+                $destination = Pick-Output $file 'mp4' ('3D ' + @('Full SBS','Half SBS','Anaglyph')[$formatIndex])
+                if ($destination) { Start-Engine @('iw3-convert',$runtime,@('384','448','512')[$depthIndex],@('full','half','anaglyph')[$formatIndex],$file,$destination) }
+            }
             'Change Speed' {
                 Start-Engine @('duration',$file) -speedSource $file
             }

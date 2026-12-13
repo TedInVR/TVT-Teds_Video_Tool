@@ -1,4 +1,75 @@
-Ted's Video Tool (TVT) 0.8.39
+Ted's Video Tool (TVT) 0.8.40
+
+2D to 3D (IW3) (0.8.40, first integration)
+Use the new button in Picture and Format with one ordinary 2D video.
+This reuses your installed IW3/nunif and its compatible models. It does
+not install or update IW3. On Mac it looks in ~/iw3/nunif (and the adjacent
+~/iw3/venv Python environment), then ~/nunif; if necessary, select the nunif
+folder containing the iw3 directory. The Mac remembers that folder.
+Windows looks in ~/iw3/nunif and otherwise lets you select it. Windows
+requires an existing IW3 environment with a CUDA-capable GPU; Mac requires
+MPS in the installed environment. Missing acceleration causes an error;
+TVT does not silently fall back to CPU or change the recipe.
+
+Choose depth resolution 384 (initial selection), 448 (intermediate), or
+512, then Full SBS, Half SBS, or Red/Cyan Anaglyph (Dubois). The red lens
+goes over the left eye. The installed IW3 engine interprets depth resolution
+and may round it internally; 512 can become 518 for compatible models.
+The selection does not guarantee an identical internal size across versions.
+Higher resolution adds depth-map processing detail, not new source detail.
+
+The recipe follows Ted's Copy Command from December 2026: mlbw_l2_inpaint,
+Distill_Any_S, strength 1.9, constant convergence 0.7, synthetic view both,
+IPD offset 1, stereo processing width 1440, batch 4, foreground scale 0,
+edge dilation 1/1, EMA normalization 0.15 with buffer 30, scene detection,
+light_inpaint_v1, mask inner/outer dilation 3/1, inpaint max width 960,
+H.264 veryfast CRF 18, yuv420p, max 30 FPS, worker threads 0 and default
+AMP (FP16 where supported). No TTA, torch.compile, low-VRAM or stream mode.
+Depth anti-aliasing was absent from the copied command and is not forced on.
+The blank video filter is omitted. --save-beside-source and --yes are not
+passed to IW3: TVT supplies a private, previously nonexistent job output.
+The recipe is stored in iw3_recipe.json alongside TVT's other resources;
+future releases can revise it without redesigning the main interface.
+
+If a long movie is running in the separate IW3 app, use its Suspend button
+yourself BEFORE starting TVT. TVT cannot detect suspension and does not send
+commands/signals to the external job. Suspension may leave its model memory
+allocated. When TVT finishes or reports an error, return to IW3 and Resume.
+Pause/resume is in-session only; do not quit IW3 or reboot expecting the
+paused movie to survive. Test with disposable short clips first.
+
+Output is a uniquely named MP4 beside the source on Mac. Windows asks for a
+separate MP4 filename, initially in that folder. Originals and existing files
+are never overwritten. TVT keeps IW3's generated H.264 video without another
+video encode, then restores ALL source audio tracks as AAC at 256 kb/s per
+track, retaining languages, channels and relative timing. It checks audio
+track count and duration before publishing. Chapters are retained; subtitles
+are omitted because their placement must be authored for the new stereo frame.
+Add subtitles afterward. Max FPS 30 can reduce a higher-frame-rate input but
+does not intentionally change its running time.
+
+Each job has separate temporary files and its own scene cache, deleted after
+success or failure. TVT reuses installed weights; it does not run installers,
+package updates or update the installed IW3 source. Torch weight-download
+attempts are blocked; if required weights are missing, prepare the recipe in
+IW3 after the existing movie finishes. Avoid changing the shared installation
+while either program is processing. A new process can retain another copy of
+model allocations, so two simultaneous conversions can compete for memory.
+Optional advanced runtime override: TVT_IW3_PYTHON selects the installed Python.
+
+Progress is approximate: scene analysis uses the first 10%, frame conversion
+the next 80%, and audio/final validation the final stage. It is not a reliable
+ETA and can pause during model loading or final saving. Persistent error logs
+are in /Applications/VFLR Development/IW3 Logs on Mac and
+%LOCALAPPDATA%/TVT/IW3 Logs on Windows. TVT leaves your external IW3 job alone
+if its own conversion fails.
+
+Validation: recipe routing, all three depth choices and output types, audio
+retention, timing, progress and failure/collision protection were checked with
+a fixture engine and real FFmpeg processing. Native Mac MPS neural conversion,
+Windows CUDA conversion, visual parity with IW3, and suspend/TVT/resume with two
+real clips remain to be tested on the target machines. This first integration
+must be tried on a short clip before committing another full movie.
 
 Upscale / Downscale Video (0.8.36)
 Choose 480p, 720p, 1080p or 4K. The first three choices set output height

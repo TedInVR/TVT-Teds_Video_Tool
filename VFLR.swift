@@ -700,7 +700,7 @@ final class TVT: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = menu
         NSApp.helpMenu = help.submenu
 
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 487),
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 514),
                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         window.title = "Ted's Video Tool"
         window.isReleasedWhenClosed = false
@@ -761,7 +761,7 @@ final class TVT: NSObject, NSApplicationDelegate {
         let picture = toolGroup("Picture and Format", [
             ("Upscale / Downscale Video", #selector(upscale)), ("Convert Video", #selector(convertVideo)),
             ("Change Aspect or Stereo Layout", #selector(changeLayout)), ("Change Speed", #selector(changeSpeed)),
-            ("AI Restore", #selector(restoreClip))
+            ("2D → 3D (IW3)", #selector(convertTo3D)), ("AI Restore", #selector(restoreClip))
         ])
         let tracks = toolGroup("Audio and Subtitles", [
             ("Extract or Remove Audio", #selector(audioTools)), ("Add Subtitles", #selector(addSubtitles))
@@ -1300,6 +1300,48 @@ final class TVT: NSObject, NSApplicationDelegate {
     @objc func trimClip() {
         guard let source = sourceFiles("Choose the video to trim.", multiple: false)?.first else { return }
         openEditor(source, restoring: false)
+    }
+
+    @objc func convertTo3D() {
+        guard !processing, !queued,
+              let source = sourceFiles("Choose one 2D video to convert to 3D.", multiple: false)?.first else { return }
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let saved = UserDefaults.standard.string(forKey: "TVTIW3Root")
+        let candidates = [saved.map { URL(fileURLWithPath: $0) },
+                          home.appendingPathComponent("iw3/nunif"), home.appendingPathComponent("nunif")].compactMap { $0 }
+        var root = candidates.first { FileManager.default.fileExists(atPath: $0.appendingPathComponent("iw3/__init__.py").path) }
+        if root == nil {
+            let panel = NSOpenPanel()
+            panel.message = "Locate your existing nunif folder (containing iw3). TVT reuses IW3 without installing or updating it."
+            panel.canChooseDirectories = true
+            panel.canChooseFiles = false
+            panel.allowsMultipleSelection = false
+            guard panel.runModal() == .OK, let selected = panel.url else { return }
+            root = selected
+        }
+        guard let runtime = root else { return }
+        UserDefaults.standard.set(runtime.path, forKey: "TVTIW3Root")
+        guard let depth = chooseOption("Depth resolution", ["384", "448", "512"],
+            detail: "Ted's December recipe: Distill_Any_S with inpainting, strength 1.9, convergence 0.7. Higher depth resolution takes more processing. IW3 may round values internally (for example 512 to 518)."),
+              let layout = chooseOption("3D output", ["Full Side-by-Side", "Half Side-by-Side", "Red/Cyan Anaglyph (Dubois)"] ) else { return }
+        guard alert("Ready to convert to 3D?",
+            "If a movie is running in the separate IW3 app, use its Suspend button first. TVT does not detect or control that job. Suspending may not free its memory. Try a short clip first.\n\nOutput is MP4 with all source audio tracks converted to AAC. Subtitles are omitted; add them afterward. Originals are kept.\n\nWhen TVT finishes, return to IW3 and click Resume.", ["Convert", "Cancel"]) == 0 else { return }
+        let code = ["full", "half", "anaglyph"][layout]
+        let label = ["Full SBS", "Half SBS", "Anaglyph"][layout]
+        let output = availableVideoOutput(source.deletingPathExtension().lastPathComponent + " 3D " + label + ".mp4", near: source, fileExtension: "mp4")
+        let arguments = ["convert", runtime.path, ["384", "448", "512"][depth], code, source.path, output.path]
+        beginProcessing("Preparing 3D conversion… · " + source.lastPathComponent)
+        executeWithProgress(resources.appendingPathComponent("iw3_tools.py"), arguments,
+                            label: "Converting to 3D · " + source.lastPathComponent) { success, result in
+            self.endProcessing(success ? "3D video saved. Resume your other IW3 job if suspended." : "3D conversion failed. Original kept.", success: success)
+            if success {
+                self.result = URL(fileURLWithPath: result)
+                self.revealButton.isHidden = false
+                self.alert("3D conversion finished", "Your original is unchanged. If you suspended a movie in IW3, return there and click Resume.")
+            } else {
+                self.alert("Could not convert to 3D", result + "\n\nIf your other IW3 job is suspended, you can resume it there.")
+            }
+        }
     }
 
     @objc func changeSpeed() {
