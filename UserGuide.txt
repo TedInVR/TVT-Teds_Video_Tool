@@ -1,4 +1,4 @@
-Ted's Video Tool (TVT) 0.8.40
+Ted's Video Tool (TVT) 0.8.41
 
 2D to 3D (IW3) (0.8.40, first integration)
 Use the new button in Picture and Format with one ordinary 2D video.
@@ -57,9 +57,23 @@ while either program is processing. A new process can retain another copy of
 model allocations, so two simultaneous conversions can compete for memory.
 Optional advanced runtime override: TVT_IW3_PYTHON selects the installed Python.
 
-Progress is approximate: scene analysis uses the first 10%, frame conversion
-the next 80%, and audio/final validation the final stage. It is not a reliable
-ETA and can pause during model loading or final saving. Persistent error logs
+Time remaining (0.8.41)
+The bottom banner shows an estimated remaining time for the active IW3 stage
+on Mac and Windows. It uses IW3/tqdm's smoothed processing rate when available,
+with the average rate as a fallback. It starts estimating after at least two
+processed frames and three seconds, and updates as conversion speed changes.
+Hours, minutes and seconds are shown as appropriate. For example:
+"25% - About 2m 15s left in conversion". This estimates the frame conversion;
+scene analysis and final audio/saving are separate stages, not included in
+that countdown. Final audio processing, checking and saving have clear stage
+labels rather than a false zero-time estimate. If no fresh frame progress
+arrives for 30 seconds, the banner says it is updating the estimate.
+An ETA can fluctuate with scene complexity, warm-up and competing workloads.
+It is an estimate, not a promised finishing time. Existing running jobs acquire
+the new display only after updating and starting a new TVT conversion; do not
+interrupt a current test just to install this update.
+Overall percentage remains approximate: analysis uses the first 10%, frame
+conversion the next 80%, and final processing the last stage. Persistent error logs
 are in /Applications/VFLR Development/IW3 Logs on Mac and
 %LOCALAPPDATA%/TVT/IW3 Logs on Windows. TVT leaves your external IW3 job alone
 if its own conversion fails.

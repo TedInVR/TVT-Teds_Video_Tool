@@ -388,6 +388,13 @@ function Update-EncodeProgress($job) {
     if (-not $job.Progress -or $script:pulse.ElapsedMilliseconds -lt $job.NextProgress) { return }
     $job.NextProgress = $script:pulse.ElapsedMilliseconds + 500
     try {
+        if ($job.IsIW3 -and (Test-Path -LiteralPath "$($job.Progress).status.json")) {
+            $report = [IO.File]::ReadAllText("$($job.Progress).status.json") | ConvertFrom-Json
+            $age = ([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0) - [double]$report.updated_at
+            $summary = if ($age -gt 30 -and $report.phase -in @('scenes','conversion')) { 'Updating time estimate...' } else { [string]$report.summary }
+            $status.Text = "$summary - $($job.Label)"
+            return
+        }
         $duration = [double]::Parse([IO.File]::ReadAllText("$($job.Progress).duration"), [Globalization.CultureInfo]::InvariantCulture)
         if ($duration -le 0) { return }
         $stream = [IO.File]::Open($job.Progress, 'Open', 'Read', 'ReadWrite')
@@ -433,7 +440,7 @@ $poll.Add_Tick({
     $code = $job.Process.ExitCode
     $job.Process.Dispose()
     if ($job.Progress) {
-        Remove-Item -LiteralPath $job.Progress, "$($job.Progress).duration" -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $job.Progress, "$($job.Progress).duration", "$($job.Progress).status.json", "$($job.Progress).status.json.tmp" -ErrorAction SilentlyContinue
     }
     $script:job = $null
     if ($script:batch) {

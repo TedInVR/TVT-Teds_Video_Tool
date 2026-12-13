@@ -3,7 +3,7 @@ import json
 import os
 import sys
 import time
-from pathlib import Path
+from iw3_progress import remaining_seconds, write_status
 
 
 def main():
@@ -28,18 +28,44 @@ def main():
     args = create_parser().parse_args(sys.argv[1:])
     progress = os.environ.get('TVT_PROGRESS_FILE')
     class Progress(tqdm):
-        last_write = 0.0
+        def __init__(self, *values, **options):
+            self.last_write = 0.0
+            self.tvt_closed = False
+            super().__init__(*values, **options)
+            self.report()
+
+        def report(self):
+            if not self.total:
+                return
+            info = self.format_dict
+            phase = 'scenes' if 'scene' in str(self.desc).lower() else 'conversion'
+            fraction = min(1.0, max(0.0, self.n / self.total))
+            percent = fraction * 10 if phase == 'scenes' else 10 + fraction * 80
+            rate = info.get('rate')
+            estimate = remaining_seconds(self.n, self.total, info.get('elapsed', 0), rate)
+            write_status(progress, phase, percent, estimate, self.n, self.total, rate)
+            if progress:
+                try:
+                    with open(progress, 'a', encoding='utf-8') as stream:
+                        stream.write('out_time_us=%d\n' % (percent * 10000))
+                except OSError:
+                    pass
+
         def update(self, n=1):
             result = super().update(n)
             now = time.monotonic()
-            if progress and self.total and now - self.last_write > 0.4:
+            if now - self.last_write > 0.4:
                 self.last_write = now
-                scene = 'scene' in str(self.desc).lower()
-                fraction = min(1.0, max(0.0, self.n / self.total))
-                percent = fraction * 10 if scene else 10 + fraction * 80
-                with open(progress, 'a', encoding='utf-8') as stream:
-                    stream.write('out_time_us=%d\n' % (percent * 10000))
+                self.report()
             return result
+
+        def close(self):
+            if not getattr(self, 'tvt_closed', True):
+                self.tvt_closed = True
+                if hasattr(self, 'start_t'):
+                    self.report()
+            super().close()
+
     print(json.dumps({'recipe': vars(args)}, default=str), flush=True)
     set_state_args(args, tqdm_fn=Progress)
     iw3_main(args)

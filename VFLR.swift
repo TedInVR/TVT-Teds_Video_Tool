@@ -1188,7 +1188,18 @@ final class TVT: NSObject, NSApplicationDelegate {
         status.stringValue = label
         let progress = FileManager.default.temporaryDirectory.appendingPathComponent("TVT-" + UUID().uuidString)
         let duration = progress.appendingPathExtension("duration")
+        let iw3Status = progress.appendingPathExtension("status.json")
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+            if script.lastPathComponent == "iw3_tools.py",
+               let data = try? Data(contentsOf: iw3Status),
+               let report = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+               let summary = report["summary"] as? String {
+                let updated = report["updated_at"] as? Double ?? 0
+                let phase = report["phase"] as? String ?? ""
+                let stale = Date().timeIntervalSince1970 - updated > 30 && ["scenes", "conversion"].contains(phase)
+                self?.status.stringValue = (stale ? "Updating time estimate…" : summary) + " · " + label
+                return
+            }
             guard let durationText = try? String(contentsOf: duration, encoding: .utf8),
                   let seconds = Double(durationText.trimmingCharacters(in: .whitespacesAndNewlines)), seconds > 0,
                   let handle = try? FileHandle(forReadingFrom: progress) else { return }
@@ -1208,6 +1219,8 @@ final class TVT: NSObject, NSApplicationDelegate {
             timer.invalidate()
             try? FileManager.default.removeItem(at: progress)
             try? FileManager.default.removeItem(at: duration)
+            try? FileManager.default.removeItem(at: iw3Status)
+            try? FileManager.default.removeItem(at: URL(fileURLWithPath: iw3Status.path + ".tmp"))
             done(success, output)
         }
     }

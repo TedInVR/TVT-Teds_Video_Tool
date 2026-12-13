@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from iw3_progress import write_status
 
 HERE = Path(__file__).resolve().parent
 LAYOUTS = {'full': [], 'half': ['--half-sbs'], 'anaglyph': ['--anaglyph', 'dubois']}
@@ -111,6 +112,7 @@ def convert(root, depth, layout, source, destination):
     progress = os.environ.get('TVT_PROGRESS_FILE')
     if progress:
         Path(progress + '.duration').write_text('1\n', encoding='utf-8')
+    write_status(progress, 'loading', 0)
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as log, tempfile.TemporaryDirectory(
                 prefix='.tvt-iw3-', dir=destination.parent) as folder:
@@ -133,6 +135,7 @@ def convert(root, depth, layout, source, destination):
             if progress:
                 with open(progress, 'a', encoding='utf-8') as stream:
                     stream.write('out_time_us=900000\n')
+            write_status(progress, 'finishing', 90)
             # IW3 may retain only one audio track. Always restore ALL original tracks,
             # preserving their relative timestamps, and encode AAC for MP4 compatibility.
             result = subprocess.run([tool('ffmpeg'), '-hide_banner', '-nostdin', '-v', 'warning', '-n',
@@ -142,7 +145,9 @@ def convert(root, depth, layout, source, destination):
                                      str(final)], stdout=log, stderr=log)
             if result.returncode:
                 raise RuntimeError('Could not restore source audio to the converted video.')
+            write_status(progress, 'validating', 95)
             validate(source_info, probe(final))
+            write_status(progress, 'saving', 98)
             publish(final, destination)
         print(str(destination), flush=True)
     except Exception as error:
