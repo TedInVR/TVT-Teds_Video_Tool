@@ -1,4 +1,4 @@
-Ted's Video Tool (TVT) 0.8.42
+Ted's Video Tool (TVT) 0.8.43
 
 2D to 3D (IW3) (0.8.40, first integration)
 Use the new button in Picture and Format with one ordinary 2D video.
@@ -56,6 +56,34 @@ IW3 after the existing movie finishes. Avoid changing the shared installation
 while either program is processing. A new process can retain another copy of
 model allocations, so two simultaneous conversions can compete for memory.
 Optional advanced runtime override: TVT_IW3_PYTHON selects the installed Python.
+
+3D conversion filenames (0.8.43)
+New 2D to 3D exports identify TVT in the filename on Mac and Windows:
+  Movie_TVT_Full_SBS.mp4
+  Movie_TVT_Half_SBS.mp4
+  Movie_TVT_Anaglyph.mp4
+The source base name is retained before that suffix. Mac adds a number if
+needed to keep existing results; Windows suggests the tagged name in the
+save dialog and refuses to overwrite an existing output. This applies to
+new IW3-based conversions started through TVT. Existing files are not renamed.
+The IW3 engine, recipe, quality settings and progress calculations are unchanged.
+
+Comparing conversion speeds
+TVT runs the installed IW3 engine with the supplied December recipe. Depth
+resolution is selected separately for each TVT job, with 384 initially selected.
+Compare that to the running IW3 job's actual depth setting, not only its preset
+name. Source resolution alone is not a reliable speed predictor: depth inference
+uses its own resolution and this recipe sets inpaint max width to 960. The
+stereo-width 1440 option is passed as supplied; in current IW3 source its separate
+resize branch does not apply to mlbw_l2_inpaint. Source decoding, image content,
+aspect ratio, encoding, and simultaneous jobs can still affect throughput.
+TVT's percentage reserves 10% for scene analysis, 80% for conversion and 10% for
+finishing. Its conversion ETA excludes final audio/saving. IW3's own progress and
+FPS use its GUI tracker; TVT uses tqdm's smoothed rate (or average fallback), so
+brief readings and percentages are not directly interchangeable. A same-clip,
+same-settings comparison using actual elapsed time is needed to establish any
+repeatable speed advantage. TVT does not automatically copy later IW3 GUI
+setting changes into its saved recipe.
 
 Processing frames per second (0.8.42)
 During 2D to 3D conversion, the bottom banner now shows processing speed,

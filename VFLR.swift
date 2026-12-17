@@ -1340,8 +1340,8 @@ final class TVT: NSObject, NSApplicationDelegate {
         guard alert("Ready to convert to 3D?",
             "If a movie is running in the separate IW3 app, use its Suspend button first. TVT does not detect or control that job. Suspending may not free its memory. Try a short clip first.\n\nOutput is MP4 with all source audio tracks converted to AAC. Subtitles are omitted; add them afterward. Originals are kept.\n\nWhen TVT finishes, return to IW3 and click Resume.", ["Convert", "Cancel"]) == 0 else { return }
         let code = ["full", "half", "anaglyph"][layout]
-        let label = ["Full SBS", "Half SBS", "Anaglyph"][layout]
-        let output = availableVideoOutput(source.deletingPathExtension().lastPathComponent + " 3D " + label + ".mp4", near: source, fileExtension: "mp4")
+        let tag = ["_TVT_Full_SBS", "_TVT_Half_SBS", "_TVT_Anaglyph"][layout]
+        let output = availableVideoOutput(source.deletingPathExtension().lastPathComponent + tag + ".mp4", near: source, fileExtension: "mp4")
         let arguments = ["convert", runtime.path, ["384", "448", "512"][depth], code, source.path, output.path]
         beginProcessing("Preparing 3D conversion… · " + source.lastPathComponent)
         executeWithProgress(resources.appendingPathComponent("iw3_tools.py"), arguments,

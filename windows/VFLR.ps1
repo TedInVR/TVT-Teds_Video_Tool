@@ -166,7 +166,7 @@ function Pick-Output($file, $extension, $suffix, $owner = $form) {
     $dialog = New-Object Windows.Forms.SaveFileDialog
     try {
         $dialog.InitialDirectory = [IO.Path]::GetDirectoryName($file)
-        $label = if ($suffix) { " $suffix" } else { '' }
+        $label = if ($suffix -and $suffix.StartsWith('_')) { $suffix } elseif ($suffix) { " $suffix" } else { '' }
         $dialog.FileName = [IO.Path]::GetFileNameWithoutExtension($file) + "$label.$extension"
         $dialog.Filter = "$extension files|*.$extension"
         $dialog.DefaultExt = $extension
@@ -1077,7 +1077,7 @@ function Choose-Operation($operation) {
                 if ($formatIndex -lt 0) { return }
                 $reply = [Windows.Forms.MessageBox]::Show($form, 'Suspend any running movie in IW3 yourself first. TVT cannot detect or control that job. Suspending may not free its memory. Try a short clip first. Output is MP4; all source audio becomes AAC and subtitles are omitted. Resume IW3 afterward. Continue?', 'Convert to 3D', 'OKCancel', 'Information')
                 if ($reply -ne 'OK') { return }
-                $destination = Pick-Output $file 'mp4' ('3D ' + @('Full SBS','Half SBS','Anaglyph')[$formatIndex])
+                $destination = Pick-Output $file 'mp4' (@('_TVT_Full_SBS','_TVT_Half_SBS','_TVT_Anaglyph')[$formatIndex])
                 if ($destination) { Start-Engine @('iw3-convert',$runtime,@('384','448','512')[$depthIndex],@('full','half','anaglyph')[$formatIndex],$file,$destination) }
             }
             'Change Speed' {
