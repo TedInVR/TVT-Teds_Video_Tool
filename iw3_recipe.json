@@ -6,7 +6,7 @@
     "--depth-model", "Distill_Any_S", "--stereo-width", "1440", "--ipd-offset", "1.0",
     "--ema-normalize", "--ema-decay", "0.15", "--ema-buffer", "30", "--scene-detect",
     "--edge-dilation", "1", "1", "--inpaint-model", "light_inpaint_v1",
-    "--mask-inner-dilation", "3", "--mask-outer-dilation", "1", "--inpaint-max-width", "960",
+    "--mask-inner-dilation", "3", "--mask-outer-dilation", "1",
     "--video-codec", "libx264", "--pix-fmt", "yuv420p", "--video-format", "mp4",
     "--max-fps", "30", "--max-workers", "0", "--synthetic-view", "both",
     "--foreground-scale", "0", "--colorspace", "auto", "--gpu", "0"

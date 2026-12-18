@@ -63,7 +63,24 @@ def probe(path):
     return json.loads(result.stdout)
 
 
-def validate(source_info, result_info):
+def validate_dimensions(source_info, result_info, layout):
+    source = next(s for s in source_info['streams'] if s['codec_type'] == 'video')
+    result = next((s for s in result_info['streams'] if s['codec_type'] == 'video'), None)
+    # Half SBS halves each eye horizontally; it must not halve picture height.
+    # Allow only even-pixel rounding required by yuv420p. IPD padding may add width.
+    height = int(source['height']) // 2 * 2
+    width = int(source['width']) // 2 * 2
+    minimum_width = width * 2 if layout == 'full' else width
+    if (result is None or int(result.get('height', 0)) < height or
+            int(result.get('width', 0)) < minimum_width - 2):
+        actual = '%sx%s' % (result.get('width', 0), result.get('height', 0)) if result else 'missing'
+        raise RuntimeError('IW3 unexpectedly reduced picture resolution to %s. '
+                           'The export was stopped; the original was kept. '
+                           'Check the IW3 runtime for resizing limits.' % actual)
+
+
+def validate(source_info, result_info, layout):
+    validate_dimensions(source_info, result_info, layout)
     videos = [s for s in result_info['streams'] if s['codec_type'] == 'video']
     if not videos or videos[0].get('width', 0) < 2:
         raise RuntimeError('IW3 produced no readable video.')
@@ -135,6 +152,7 @@ def convert(root, depth, layout, source, destination):
             if progress:
                 with open(progress, 'a', encoding='utf-8') as stream:
                     stream.write('out_time_us=900000\n')
+            validate_dimensions(source_info, probe(generated), layout)
             write_status(progress, 'finishing', 90)
             # IW3 may retain only one audio track. Always restore ALL original tracks,
             # preserving their relative timestamps, and encode AAC for MP4 compatibility.
@@ -146,7 +164,7 @@ def convert(root, depth, layout, source, destination):
             if result.returncode:
                 raise RuntimeError('Could not restore source audio to the converted video.')
             write_status(progress, 'validating', 95)
-            validate(source_info, probe(final))
+            validate(source_info, probe(final), layout)
             write_status(progress, 'saving', 98)
             publish(final, destination)
         print(str(destination), flush=True)

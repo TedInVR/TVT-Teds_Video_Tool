@@ -1,4 +1,19 @@
-Ted's Video Tool (TVT) 0.8.43
+Ted's Video Tool (TVT) 0.8.44
+
+IW3 output resolution fix (0.8.44)
+On both Mac and Windows, 2D to 3D no longer passes --inpaint-max-width 960.
+IW3 applies that limit to actual RGB frames, not only internal calculations.
+For example, a 3840x1634 source could become 984x408 Half SBS after IPD padding.
+New jobs preserve source picture height (apart from even-pixel rounding).
+Half SBS compresses each eye horizontally; it does not reduce picture height.
+IPD padding can increase output width; this fix does not impose a Shield width
+limit. Use the appropriate stereo layout/resizing tool for your playback device.
+Before restoring audio and again before saving, TVT rejects unexpected picture
+size loss. Originals and existing exports remain untouched. Reduced exports
+must be converted again from their originals to recover source detail.
+Depth resolution 384/448/512 remains independent and is unchanged. This update
+does not change the separate IW3 app's settings or already running conversions.
+The ordinary Full SBS to Half SBS layout operation is unchanged.
 
 2D to 3D (IW3) (0.8.40, first integration)
 Use the new button in Picture and Format with one ordinary 2D video.
@@ -22,7 +37,7 @@ The recipe follows Ted's Copy Command from December 2026: mlbw_l2_inpaint,
 Distill_Any_S, strength 1.9, constant convergence 0.7, synthetic view both,
 IPD offset 1, stereo processing width 1440, batch 4, foreground scale 0,
 edge dilation 1/1, EMA normalization 0.15 with buffer 30, scene detection,
-light_inpaint_v1, mask inner/outer dilation 3/1, inpaint max width 960,
+light_inpaint_v1, mask inner/outer dilation 3/1, no inpaint width cap,
 H.264 veryfast CRF 18, yuv420p, max 30 FPS, worker threads 0 and default
 AMP (FP16 where supported). No TTA, torch.compile, low-VRAM or stream mode.
 Depth anti-aliasing was absent from the copied command and is not forced on.
@@ -43,7 +58,7 @@ separate MP4 filename, initially in that folder. Originals and existing files
 are never overwritten. TVT keeps IW3's generated H.264 video without another
 video encode, then restores ALL source audio tracks as AAC at 256 kb/s per
 track, retaining languages, channels and relative timing. It checks audio
-track count and duration before publishing. Chapters are retained; subtitles
+track count, duration and picture dimensions before publishing. Chapters are retained; subtitles
 are omitted because their placement must be authored for the new stereo frame.
 Add subtitles afterward. Max FPS 30 can reduce a higher-frame-rate input but
 does not intentionally change its running time.
@@ -73,7 +88,9 @@ TVT runs the installed IW3 engine with the supplied December recipe. Depth
 resolution is selected separately for each TVT job, with 384 initially selected.
 Compare that to the running IW3 job's actual depth setting, not only its preset
 name. Source resolution alone is not a reliable speed predictor: depth inference
-uses its own resolution and this recipe sets inpaint max width to 960. The
+uses its own resolution. Releases 0.8.40 through 0.8.43 passed an inpaint width
+cap of 960, which reduced the actual saved picture and could increase speed.
+That cap was removed in 0.8.44; full-resolution rendering can take longer. The
 stereo-width 1440 option is passed as supplied; in current IW3 source its separate
 resize branch does not apply to mlbw_l2_inpaint. Source decoding, image content,
 aspect ratio, encoding, and simultaneous jobs can still affect throughput.
